@@ -1,94 +1,129 @@
-'use client'
-import { useState, useEffect } from 'react'
-import { createClient } from '@supabase/supabase-js'
-import { useRouter } from 'next/navigation'
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Plus, House, TextAlignStart } from 'lucide-react'
+import {
+  House,
+  Plus,
+  TextAlignStart,
+  ArrowRight,
+  Construction,
+  Loader2,
+} from 'lucide-react';
+import AppShell from '@/app/components/AppShell';
+import { supabase } from '@/app/lib/supabase';
 
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_KEY
-const supabase = createClient('https://qyopevrsgdidmvnjhdxs.supabase.co', supabaseKey!)
-
-interface Quote {
-  id: number;
-  quote_text: string;
-}
-
-export default function Home() {
-  
-  const router = useRouter()
-  const [loading, setLoading] = useState(true)
+export default function HomePage() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function checkUser() {
-      const { data } = await supabase.auth.getSession()
-    
+      const { data } = await supabase.auth.getSession();
+
       if (!data.session) {
-        router.push('/login')
+        router.push('/login');
       } else {
-        setLoading(false )
-      } 
+        setLoading(false);
+      }
     }
-    checkUser()
-  }, [router])
+    checkUser();
+  }, [router]);
 
-
-  const [quotes, setQuotes] = useState<Quote[]>([]); 
-
-  async function fetchQuotes() {
-    const { data } = await supabase.from('quotes').select('*');
-    setQuotes((data as Quote[]) || []);
+  if (loading) {
+    return (
+      <div className="min-h-screen w-full bg-[#010612] flex items-center justify-center p-4">
+        <div className="flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-[#181A39] border border-white/[0.08] text-slate-200 text-sm font-medium shadow-xl">
+          <Loader2 size={18} className="animate-spin text-blue-400" />
+          <span>Loading your workspace...</span>
+        </div>
+      </div>
+    );
   }
-  const [text, setText] = useState('')
-
-  useEffect(() => {
-    fetchQuotes()
-  }, [])
-
-
-  async function addQuote() {
-    await supabase.from('quotes').insert([{ quote_text: text }])
-    setText('') // clear input
-    fetchQuotes() // refresh list
-  }
-
-  if (loading) return <p>Loading...</p>
 
   return (
-        <div className="h-screen w-screen flex flex-row">
-            <div className="flex flex-col items-center p-3 h-[calc(100vh-20px)] bg-[#181A39] w-56 my-[10px] rounded-r-4xl">
-                <SidebarButton label="Home" icon={<House size={20} />} href='/'/>
-                <SidebarLine label="Quotes"/>
-                <SidebarButton label="Add Quote" icon={<Plus size={20} />} href='/addquote'/>
-                <SidebarButton label="View Quotes" icon={<TextAlignStart size={20}/>} href='/viewquotes'/>
-            </div>
-            <div className="flex flex-col items-center justify-center flex-1 bg-[#181A39] m-[10px] rounded-lg">
-              <span className='text-8xl'>UNDER CONSTRUCTION</span>
-            </div>
-        </div> 
-    )
+    <AppShell>
+      <div className="max-w-4xl mx-auto px-5 sm:px-8 py-7 sm:py-10">
+        {/* Page Header */}
+        <div className="mb-8">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/12 border border-blue-400/25 text-blue-300 text-xs font-medium mb-3">
+            <House size={13} />
+            <span>Overview / Home</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            Welcome to The Group Quotes
+          </h1>
+          <p className="text-sm text-slate-400 mt-1">
+            Your shared archive for memorable moments, out-of-context lines, and group lore.
+          </p>
+        </div>
 
-    function SidebarLine({label}: any) {
-        return (
-            <div data-orientation="horizontal" role="none" className="flex items-center mx-2 my-1.5 w-52 text-sm text-slate-400">
-                <span className="flex-grow h-px bg-sidebar-border border border-slate-400"></span>
-                <span className="px-2 shrink-0">{label}</span>
-                <span className="flex-grow h-px bg-sidebar-border border border-slate-400"></span>
+        {/* Under Construction Feature Banner */}
+        <div className="bg-[#121530]/90 border border-white/[0.08] rounded-2xl p-6 sm:p-8 shadow-[0_14px_40px_rgba(0,0,0,0.35)] mb-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
+            <div className="w-12 h-12 rounded-2xl bg-yellow-400/15 border border-yellow-400/35 flex items-center justify-center shrink-0">
+              <Construction size={24} className="text-yellow-400" />
             </div>
-        )
-    }
+            <div className="flex-1">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-yellow-400/15 border border-yellow-400/30 text-yellow-200 text-[11px] font-semibold uppercase tracking-wider mb-2">
+                Under Construction
+              </div>
+              <h2 className="text-lg font-semibold text-white">
+                Dashboard highlights are on the way
+              </h2>
+              <p className="text-sm text-slate-400 mt-1 leading-relaxed">
+                We&apos;re building stats, featured quotes, and leaderboards for this home view. In the meantime, jump straight into adding or browsing quotes below.
+              </p>
+            </div>
+          </div>
+        </div>
 
-    function SidebarButton({ href, icon, label, active }: any) {
-        return (
-        <Link href={href}>
-            <button
-            className={`flex w-52 m-[2px] items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 
-            ${active ? 'bg-slate-800 text-white shadow-sm' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}
-            >
-            {icon}
-            <span className="font-medium">{label}</span>
-            </button>
-        </Link>
+        {/* Quick Navigation Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Link
+            href="/addquote"
+            className="group flex flex-col justify-between p-5 rounded-2xl bg-[#121530]/90 border border-white/[0.08] hover:border-blue-400/45 hover:bg-[#15193A] transition-all duration-200 shadow-[0_10px_28px_rgba(0,0,0,0.28)]"
+          >
+            <div>
+              <div className="w-10 h-10 rounded-xl bg-green-500/15 border border-green-500/30 flex items-center justify-center text-green-400 mb-4">
+                <Plus size={20} />
+              </div>
+              <h3 className="text-base font-semibold text-white group-hover:text-blue-200 transition-colors">
+                Add a New Quote
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+                Submit a single quote or multi-line group dialogue with date and category tags.
+              </p>
+            </div>
+            <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-green-400 group-hover:translate-x-0.5 transition-transform">
+              <span>Open quote composer</span>
+              <ArrowRight size={14} />
+            </div>
+          </Link>
 
-    )
-    }   
+          <Link
+            href="/viewquotes"
+            className="group flex flex-col justify-between p-5 rounded-2xl bg-[#121530]/90 border border-white/[0.08] hover:border-blue-400/45 hover:bg-[#15193A] transition-all duration-200 shadow-[0_10px_28px_rgba(0,0,0,0.28)]"
+          >
+            <div>
+              <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-400/30 flex items-center justify-center text-blue-400 mb-4">
+                <TextAlignStart size={20} />
+              </div>
+              <h3 className="text-base font-semibold text-white group-hover:text-blue-200 transition-colors">
+                View Quotes Archive
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+                Browse through saved quotes from The Group by person, month, year, and category.
+              </p>
+            </div>
+            <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-400 group-hover:translate-x-0.5 transition-transform">
+              <span>Go to archive</span>
+              <ArrowRight size={14} />
+            </div>
+          </Link>
+        </div>
+      </div>
+    </AppShell>
+  );
 }

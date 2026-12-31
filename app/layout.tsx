@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { SidebarProvider } from "./components/SidebarContext";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,9 +16,8 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "The Group Quotes",
   description: "Quotes for 'The Group'",
-
   icons: {
-    icon: '/favicon.png?v=2'
+    icon: "/favicon.png?v=2",
   },
 };
 
@@ -29,9 +29,11 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full bg-[#010612] text-slate-100 font-sans">
+        <SidebarProvider>{children}</SidebarProvider>
+      </body>
     </html>
   );
 }
