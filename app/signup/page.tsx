@@ -17,6 +17,8 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { supabase } from '@/app/lib/supabase';
+import { ACCOUNT_MEMBERS } from '@/app/lib/constants';
+import SelectDropdown from '@/app/components/SelectDropdown';
 
 export default function SignupPage() {
   const router = useRouter();
@@ -26,6 +28,7 @@ export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
+  const [quotedName, setQuotedName] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -34,13 +37,18 @@ export default function SignupPage() {
     setError('');
     setSubmitting(true);
 
+    const trimmedName = name.trim();
+    const trimmedUsername = username.trim();
+
     const { error: authError } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: {
-          name,
-          username,
+          display_name: trimmedName,
+          name: trimmedName,
+          username: trimmedUsername,
+          quoted_name: quotedName,
         },
       },
     });
@@ -190,7 +198,7 @@ export default function SignupPage() {
                   htmlFor="name"
                   className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5"
                 >
-                  Name
+                  Display Name
                 </label>
                 <div className="relative">
                   <User
@@ -203,7 +211,7 @@ export default function SignupPage() {
                     id="name"
                     type="text"
                     autoComplete="name"
-                    placeholder="Your name"
+                    placeholder="Your display name"
                     className="w-full h-11 pl-10 pr-4 rounded-xl bg-[#202531] border border-[#3A4358] focus:border-blue-400 focus:ring-2 focus:ring-blue-500/25 text-sm text-white placeholder:text-slate-500 focus:outline-none transition-all"
                     required
                   />
@@ -233,6 +241,23 @@ export default function SignupPage() {
                     required
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                  Who are you in The Group?
+                </label>
+                <SelectDropdown
+                  options={[...ACCOUNT_MEMBERS]}
+                  value={quotedName}
+                  onChange={setQuotedName}
+                  placeholder="Link to your quote name"
+                  accent="blue"
+                  icon={<User size={15} />}
+                />
+                <p className="text-[11px] text-slate-400 mt-1.5">
+                  Links your account to quotes attributed to you for personal stats.
+                </p>
               </div>
 
               <div className="flex items-center gap-2.5 pt-2">

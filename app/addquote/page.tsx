@@ -17,47 +17,30 @@ import {
 import AppShell from '@/app/components/AppShell';
 import SelectDropdown from '@/app/components/SelectDropdown';
 import { supabase } from '@/app/lib/supabase';
+import { replaceDoubleQuotesWithApostrophes } from '@/app/lib/quoteFormatting';
+import {
+  PEOPLE,
+  OTHER_SUGGESTIONS,
+  TYPES,
+  YEARS,
+  MONTHS,
+} from '@/app/lib/constants';
 
 interface QuotePart {
   text: string;
   person: string;
+  customPerson: string;
 }
 
-const PEOPLE = [
-  'Zico',
-  'Alexis',
-  'Cadence',
-  'James',
-  'Griffin',
-  'Rhys',
-  'Thomas',
-  'Inspirobot',
-  'Everyone',
-  'Hezekiah',
-  'Jakob',
-  'Other',
-];
-
-const TYPES = ['Sus', 'Non Sus', 'Misheard'];
-
-const YEARS = [2026, 2027, 2028, 2029];
-
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
 const MAX_PARTS = 5;
+
+function resolvePartPerson(part: QuotePart): string {
+  if (part.person === 'Other') {
+    const custom = part.customPerson.replace(/\|/g, '').trim();
+    return custom || 'Other';
+  }
+  return part.person;
+}
 
 export default function AddQuotePage() {
   const now = new Date();
@@ -65,7 +48,7 @@ export default function AddQuotePage() {
   const defaultYear = now.getFullYear();
 
   const [quoteParts, setQuoteParts] = useState<QuotePart[]>([
-    { text: '', person: '' },
+    { text: '', person: '', customPerson: '' },
   ]);
   const [type, setType] = useState('');
   const [month, setMonth] = useState(defaultMonth);
@@ -96,14 +79,35 @@ export default function AddQuotePage() {
 
   function handlePersonChange(index: number, person: string) {
     setQuoteParts((prev) =>
-      prev.map((part, i) => (i === index ? { ...part, person } : part))
+      prev.map((part, i) =>
+        i === index
+          ? {
+              ...part,
+              person,
+              customPerson: person === 'Other' ? part.customPerson : '',
+            }
+          : part
+      )
+    );
+    if (errorMsg) setErrorMsg('');
+  }
+
+  function handleCustomPersonChange(index: number, customPerson: string) {
+    const cleaned = customPerson.replace(/\|/g, '');
+    setQuoteParts((prev) =>
+      prev.map((part, i) =>
+        i === index ? { ...part, customPerson: cleaned } : part
+      )
     );
     if (errorMsg) setErrorMsg('');
   }
 
   function addQuotePart() {
     if (quoteParts.length < MAX_PARTS) {
-      setQuoteParts((prev) => [...prev, { text: '', person: '' }]);
+      setQuoteParts((prev) => [
+        ...prev,
+        { text: '', person: '', customPerson: '' },
+      ]);
     }
   }
 
@@ -114,7 +118,7 @@ export default function AddQuotePage() {
   }
 
   function handleReset() {
-    setQuoteParts([{ text: '', person: '' }]);
+    setQuoteParts([{ text: '', person: '', customPerson: '' }]);
     setType('');
     setMonth(defaultMonth);
     setYear(defaultYear);
@@ -144,8 +148,12 @@ export default function AddQuotePage() {
     }
 
     setSubmitting(true);
-    const combinedText = quoteParts.map((part) => part.text.trim()).join('|');
-    const combinedPeople = quoteParts.map((part) => part.person).join('|');
+    const combinedText = quoteParts
+      .map((part) => replaceDoubleQuotesWithApostrophes(part.text.trim()))
+      .join('|');
+    const combinedPeople = quoteParts
+      .map((part) => resolvePartPerson(part))
+      .join('|');
 
     const { error } = await supabase.from('quotes').insert({
       quoted_person: combinedPeople,
@@ -161,7 +169,7 @@ export default function AddQuotePage() {
       setErrorMsg(error.message || 'Could not save the quote. Please try again.');
     } else {
       setSuccess(true);
-      setQuoteParts([{ text: '', person: '' }]);
+      setQuoteParts([{ text: '', person: '', customPerson: '' }]);
       setType('');
     }
   }
@@ -239,53 +247,99 @@ export default function AddQuotePage() {
               {quoteParts.map((part, index) => (
                 <div
                   key={index}
-                  className="group flex flex-col sm:flex-row items-stretch sm:items-start gap-2.5 p-3 rounded-xl bg-[#181A39]/75 border border-white/[0.07] hover:border-white/[0.12] transition-colors"
+                  className="group flex flex-col gap-2.5 p-3 rounded-xl bg-[#181A39]/75 border border-white/[0.07] hover:border-white/[0.12] transition-colors"
                 >
-                  {/* Line Number Badge */}
-                  <div className="hidden sm:flex items-center justify-center w-7 h-10 rounded-lg bg-[#202531] border border-[#3A4358]/70 text-xs font-mono font-semibold text-slate-400 shrink-0">
-                    {String(index + 1).padStart(2, '0')}
-                  </div>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-start gap-2.5">
+                    {/* Line Number Badge */}
+                    <div className="hidden sm:flex items-center justify-center w-7 h-10 rounded-lg bg-[#202531] border border-[#3A4358]/70 text-xs font-mono font-semibold text-slate-400 shrink-0">
+                      {String(index + 1).padStart(2, '0')}
+                    </div>
 
-                  {/* Quote Textarea */}
-                  <textarea
-                    value={part.text}
-                    onChange={(e) => handleTextareaChange(index, e)}
-                    rows={1}
-                    placeholder={
-                      index === 0
-                        ? 'Enter the quote...'
-                        : `Enter line ${index + 1}...`
-                    }
-                    className="flex-1 min-h-[42px] bg-[#202531] border border-[#3A4358] focus:border-blue-400 focus:ring-2 focus:ring-blue-500/25 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 resize-none overflow-hidden focus:outline-none transition-all leading-relaxed"
-                  />
-
-                  {/* Speaker Dropdown + Remove Button */}
-                  <div className="flex items-center gap-2 shrink-0">
-                    <SelectDropdown
-                      options={PEOPLE}
-                      value={part.person}
-                      onChange={(val) => handlePersonChange(index, val)}
-                      placeholder="Who?"
-                      accent="blue"
-                      icon={<User size={15} />}
-                      className="flex-1 sm:w-44"
+                    {/* Quote Textarea */}
+                    <textarea
+                      value={part.text}
+                      onChange={(e) => handleTextareaChange(index, e)}
+                      rows={1}
+                      placeholder={
+                        index === 0
+                          ? 'Enter the quote...'
+                          : `Enter line ${index + 1}...`
+                      }
+                      className="flex-1 min-h-[42px] bg-[#202531] border border-[#3A4358] focus:border-blue-400 focus:ring-2 focus:ring-blue-500/25 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 resize-none overflow-hidden focus:outline-none transition-all leading-relaxed"
                     />
 
-                    <button
-                      type="button"
-                      onClick={() => removeQuotePart(index)}
-                      disabled={quoteParts.length === 1}
-                      title={
-                        quoteParts.length === 1
-                          ? 'At least one quote line is required'
-                          : 'Remove line'
-                      }
-                      aria-label={`Remove quote line ${index + 1}`}
-                      className="h-[42px] w-[42px] flex items-center justify-center rounded-xl border border-white/[0.08] bg-[#202531] text-slate-400 hover:text-red-300 hover:bg-red-500/15 hover:border-red-500/35 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer shrink-0"
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                    {/* Speaker Dropdown + Remove Button */}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <SelectDropdown
+                        options={[...PEOPLE]}
+                        value={part.person}
+                        onChange={(val) => handlePersonChange(index, val)}
+                        placeholder="Who?"
+                        accent="blue"
+                        icon={<User size={15} />}
+                        className="flex-1 sm:w-44"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => removeQuotePart(index)}
+                        disabled={quoteParts.length === 1}
+                        title={
+                          quoteParts.length === 1
+                            ? 'At least one quote line is required'
+                            : 'Remove line'
+                        }
+                        aria-label={`Remove quote line ${index + 1}`}
+                        className="h-[42px] w-[42px] flex items-center justify-center rounded-xl border border-white/[0.08] bg-[#202531] text-slate-400 hover:text-red-300 hover:bg-red-500/15 hover:border-red-500/35 disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer shrink-0"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
                   </div>
+
+                  {/* Custom Name Input when "Other" is selected */}
+                  {part.person === 'Other' && (
+                    <div className="sm:pl-9.5 flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-white/[0.06]">
+                      <div className="relative flex-1">
+                        <User
+                          size={14}
+                          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-blue-300/80"
+                        />
+                        <input
+                          type="text"
+                          value={part.customPerson}
+                          onChange={(e) =>
+                            handleCustomPersonChange(index, e.target.value)
+                          }
+                          placeholder="Type person's name for the tag (sorted under Other)..."
+                          className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#202531] border border-blue-400/40 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/25 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none transition-all"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                        <span className="text-[11px] text-slate-400">Quick:</span>
+                        {OTHER_SUGGESTIONS.map((name) => {
+                          const selected =
+                            part.customPerson.trim().toLowerCase() ===
+                            name.toLowerCase();
+                          return (
+                            <button
+                              key={name}
+                              type="button"
+                              onClick={() => handleCustomPersonChange(index, name)}
+                              className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                                selected
+                                  ? 'bg-blue-500/25 border-blue-400/55 text-blue-100'
+                                  : 'bg-[#202531] border-[#3A4358] text-slate-300 hover:border-blue-400/50 hover:text-white'
+                              }`}
+                            >
+                              {name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -315,7 +369,7 @@ export default function AddQuotePage() {
                   Month
                 </label>
                 <SelectDropdown
-                  options={MONTHS}
+                  options={[...MONTHS]}
                   value={month}
                   onChange={setMonth}
                   placeholder="Month"
@@ -330,7 +384,7 @@ export default function AddQuotePage() {
                   Year
                 </label>
                 <SelectDropdown
-                  options={YEARS}
+                  options={[...YEARS]}
                   value={year}
                   onChange={(val) => setYear(Number(val))}
                   placeholder="Year"
@@ -403,7 +457,11 @@ export default function AddQuotePage() {
                     >
                       <p className="text-sm sm:text-[15px] text-slate-100 leading-relaxed">
                         {part.text.trim() ? (
-                          <>&ldquo;{part.text.trim()}&rdquo;</>
+                          <>
+                            &ldquo;
+                            {replaceDoubleQuotesWithApostrophes(part.text.trim())}
+                            &rdquo;
+                          </>
                         ) : (
                           <span className="italic text-slate-500">
                             (empty line)
@@ -411,7 +469,7 @@ export default function AddQuotePage() {
                         )}
                       </p>
                       <span className="text-xs font-semibold text-blue-400 shrink-0">
-                        — {part.person || 'Unknown'}
+                        — {resolvePartPerson(part) || 'Unknown'}
                       </span>
                     </div>
                   ))}

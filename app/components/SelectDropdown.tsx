@@ -8,7 +8,8 @@ interface SelectDropdownProps {
   value: string | number;
   onChange: (value: string) => void;
   placeholder: string;
-  accent?: 'blue' | 'yellow';
+  accent?: 'blue' | 'yellow' | 'neutral';
+  size?: 'md' | 'sm';
   icon?: React.ReactNode;
   className?: string;
 }
@@ -19,6 +20,7 @@ export default function SelectDropdown({
   onChange,
   placeholder,
   accent = 'blue',
+  size = 'md',
   icon,
   className = '',
 }: SelectDropdownProps) {
@@ -58,16 +60,27 @@ export default function SelectDropdown({
       ? hasValue
         ? 'bg-blue-500/20 border-blue-400/45 text-blue-100 hover:bg-blue-500/28 hover:border-blue-400/65'
         : 'bg-[#202531] border-[#3A4358] text-slate-300 hover:border-blue-400/50 hover:text-white'
-      : hasValue
-        ? 'bg-yellow-400/15 border-yellow-400/40 text-yellow-200 hover:bg-yellow-400/22 hover:border-yellow-400/60'
-        : 'bg-[#202531] border-[#3A4358] text-slate-300 hover:border-yellow-400/50 hover:text-white';
+      : accent === 'yellow'
+        ? hasValue
+          ? 'bg-yellow-400/15 border-yellow-400/40 text-yellow-200 hover:bg-yellow-400/22 hover:border-yellow-400/60'
+          : 'bg-[#202531] border-[#3A4358] text-slate-300 hover:border-yellow-400/50 hover:text-white'
+        : 'bg-[#202531] border-[#3A4358] text-slate-200 hover:border-slate-400/60 hover:text-white';
 
   const activeItemStyles =
     accent === 'blue'
       ? 'bg-blue-500/20 text-blue-200 font-medium'
-      : 'bg-yellow-400/15 text-yellow-200 font-medium';
+      : accent === 'yellow'
+        ? 'bg-yellow-400/15 text-yellow-200 font-medium'
+        : 'bg-white/10 text-white font-medium';
 
-  const checkColor = accent === 'blue' ? 'text-blue-400' : 'text-yellow-400';
+  const checkColor =
+    accent === 'blue'
+      ? 'text-blue-400'
+      : accent === 'yellow'
+        ? 'text-yellow-400'
+        : 'text-slate-200';
+
+  const paddingStyles = size === 'sm' ? 'px-3 py-2 text-xs sm:text-sm' : 'px-3.5 py-2.5 text-sm';
 
   return (
     <div ref={containerRef} className={`relative ${className}`}>
@@ -76,11 +89,13 @@ export default function SelectDropdown({
         onClick={() => setOpen((prev) => !prev)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-sm transition-all duration-150 focus:outline-none focus:ring-2 ${
+        className={`w-full flex items-center justify-between gap-2 rounded-xl border transition-all duration-150 focus:outline-none focus:ring-2 ${
           accent === 'blue'
             ? 'focus:ring-blue-500/40'
-            : 'focus:ring-yellow-400/35'
-        } cursor-pointer ${triggerStyles}`}
+            : accent === 'yellow'
+              ? 'focus:ring-yellow-400/35'
+              : 'focus:ring-slate-400/35'
+        } cursor-pointer ${paddingStyles} ${triggerStyles}`}
       >
         <span className="flex items-center gap-2 min-w-0">
           {icon && <span className="shrink-0 opacity-80">{icon}</span>}

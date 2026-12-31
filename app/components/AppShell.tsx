@@ -3,19 +3,18 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import {
   House,
   Plus,
   TextAlignStart,
   PanelLeftClose,
   PanelLeftOpen,
-  LogOut,
   Menu,
   X,
 } from 'lucide-react';
 import { useSidebar } from './SidebarContext';
-import { supabase } from '@/app/lib/supabase';
+import { useUser } from './UserContext';
 
 interface NavItem {
   label: string;
@@ -32,16 +31,17 @@ const quotesNav: NavItem[] = [
   { label: 'View Quotes', href: '/viewquotes', icon: TextAlignStart },
 ];
 
-export default function AppShell({ children }: { children: React.ReactNode }) {
+export default function AppShell({
+  children,
+  noScroll = false,
+}: {
+  children: React.ReactNode;
+  noScroll?: boolean;
+}) {
   const pathname = usePathname();
-  const router = useRouter();
   const { isOpen, toggle } = useSidebar();
+  const { profile } = useUser();
   const [mobileOpen, setMobileOpen] = useState(false);
-
-  async function handleSignOut() {
-    await supabase.auth.signOut();
-    router.push('/login');
-  }
 
   return (
     <div className="h-screen w-screen overflow-hidden bg-[#010612] text-slate-100 flex flex-col md:flex-row p-2.5 sm:p-3 gap-2.5 sm:gap-3">
@@ -124,23 +124,41 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <SidebarLink
                   key={item.href}
                   item={item}
-                  active={pathname === item.href}
+                  active={
+                    pathname === item.href ||
+                    (item.href === '/viewquotes' && pathname === '/viewquote')
+                  }
                   expanded={true}
                   onNavigate={() => setMobileOpen(false)}
                 />
               ))}
             </nav>
 
-            <div className="pt-3 border-t border-white/[0.08]">
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-red-300 hover:bg-red-500/10 transition-all cursor-pointer"
-              >
-                <LogOut size={19} className="shrink-0" />
-                <span>Sign Out</span>
-              </button>
-            </div>
+            {profile && (
+              <div className="pt-3 border-t border-white/[0.08]">
+                <Link
+                  href="/profile"
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all ${
+                    pathname === '/profile'
+                      ? 'bg-blue-500/15 border-blue-400/30 text-white'
+                      : 'bg-white/[0.03] border-white/[0.06] hover:bg-white/[0.07] text-slate-200'
+                  }`}
+                >
+                  <span className="w-8 h-8 rounded-full bg-blue-500/20 border border-blue-400/40 text-blue-200 text-xs font-bold flex items-center justify-center shrink-0">
+                    {profile.initials}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-white truncate leading-tight">
+                      {profile.displayName}
+                    </p>
+                    <p className="text-[11px] text-slate-400 truncate">
+                      {profile.username ? `@${profile.username}` : profile.email}
+                    </p>
+                  </div>
+                </Link>
+              </div>
+            )}
           </aside>
         </div>
       )}
@@ -216,37 +234,57 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <SidebarLink
               key={item.href}
               item={item}
-              active={pathname === item.href}
+              active={
+                pathname === item.href ||
+                (item.href === '/viewquotes' && pathname === '/viewquote')
+              }
               expanded={isOpen}
             />
           ))}
         </nav>
 
-        {/* Bottom Footer / Sign Out */}
-        <div className="p-3 border-t border-white/[0.07]">
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className={`group relative w-full flex items-center rounded-xl text-sm font-medium text-slate-400 hover:text-red-300 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-all duration-200 cursor-pointer ${
-              isOpen ? 'gap-3 px-3 py-2.5' : 'justify-center p-2.5'
-            }`}
-          >
-            <LogOut size={19} className="shrink-0" />
-            <span
-              className={`overflow-hidden whitespace-nowrap transition-all duration-300 ${
-                isOpen ? 'opacity-100 max-w-[140px]' : 'opacity-0 max-w-0 hidden'
+        {/* Bottom Footer / Account Profile */}
+        {profile && (
+          <div className="p-3 border-t border-white/[0.07]">
+            <Link
+              href="/profile"
+              aria-current={pathname === '/profile' ? 'page' : undefined}
+              className={`group relative flex items-center rounded-xl border transition-all duration-200 ${
+                isOpen ? 'gap-2.5 px-2.5 py-2' : 'justify-center p-1.5'
+              } ${
+                pathname === '/profile'
+                  ? 'bg-blue-500/15 border-blue-400/35 text-white'
+                  : 'bg-white/[0.03] border-white/[0.06] hover:bg-white/[0.07] hover:border-white/[0.12] text-slate-200'
               }`}
             >
-              Sign Out
-            </span>
-
-            {!isOpen && (
-              <span className="pointer-events-none absolute left-full ml-3 px-2.5 py-1.5 rounded-lg bg-[#202531] text-slate-100 text-xs font-medium whitespace-nowrap border border-white/10 shadow-xl opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 z-50">
-                Sign Out
+              <span className="w-8 h-8 rounded-full bg-blue-500/20 border border-blue-400/40 text-blue-200 text-xs font-bold flex items-center justify-center shrink-0">
+                {profile.initials}
               </span>
-            )}
-          </button>
-        </div>
+              <div
+                className={`min-w-0 flex-1 overflow-hidden whitespace-nowrap transition-all duration-300 ${
+                  isOpen ? 'opacity-100 max-w-[150px]' : 'opacity-0 max-w-0 hidden'
+                }`}
+              >
+                <p className="text-xs font-semibold text-white truncate leading-tight">
+                  {profile.displayName}
+                </p>
+                <p className="text-[11px] text-slate-400 truncate">
+                  {profile.quotedName
+                    ? `Linked: ${profile.quotedName}`
+                    : profile.username
+                      ? `@${profile.username}`
+                      : 'Set up profile'}
+                </p>
+              </div>
+
+              {!isOpen && (
+                <span className="pointer-events-none absolute left-full ml-3 px-2.5 py-1.5 rounded-lg bg-[#202531] text-slate-100 text-xs font-medium whitespace-nowrap border border-white/10 shadow-xl opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 z-50">
+                  {profile.displayName} · Profile
+                </span>
+              )}
+            </Link>
+          </div>
+        )}
       </aside>
 
       {/* Main Content Surface */}
@@ -256,7 +294,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(59,130,246,0.14),transparent)]"
         />
-        <div className="relative z-10 flex-1 overflow-y-auto">
+        <div
+          className={`relative z-10 flex-1 min-h-0 ${
+            noScroll ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'
+          }`}
+        >
           {children}
         </div>
       </main>

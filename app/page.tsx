@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -12,26 +12,19 @@ import {
   Loader2,
 } from 'lucide-react';
 import AppShell from '@/app/components/AppShell';
-import { supabase } from '@/app/lib/supabase';
+import { useUser } from '@/app/components/UserContext';
 
 export default function HomePage() {
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
+  const { user, profile, loading } = useUser();
 
   useEffect(() => {
-    async function checkUser() {
-      const { data } = await supabase.auth.getSession();
-
-      if (!data.session) {
-        router.push('/login');
-      } else {
-        setLoading(false);
-      }
+    if (!loading && !user) {
+      router.push('/login');
     }
-    checkUser();
-  }, [router]);
+  }, [loading, user, router]);
 
-  if (loading) {
+  if (loading || !user) {
     return (
       <div className="min-h-screen w-full bg-[#010612] flex items-center justify-center p-4">
         <div className="flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-[#181A39] border border-white/[0.08] text-slate-200 text-sm font-medium shadow-xl">
@@ -52,7 +45,9 @@ export default function HomePage() {
             <span>Overview / Home</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-            Welcome to The Group Quotes
+            {profile?.displayName
+              ? `Welcome back, ${profile.displayName}`
+              : 'Welcome to The Group Quotes'}
           </h1>
           <p className="text-sm text-slate-400 mt-1">
             Your shared archive for memorable moments, out-of-context lines, and group lore.
