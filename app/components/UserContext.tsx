@@ -19,6 +19,17 @@ export interface UserProfile {
   /** The exact name used in quotes.quoted_person (e.g. "Zico") */
   quotedName: string;
   initials: string;
+  /** Authoritative admin flag sourced from public.profiles (never user_metadata) */
+  isAdmin: boolean;
+}
+
+interface ProfileDbRow {
+  id: string;
+  email: string | null;
+  display_name: string | null;
+  username: string | null;
+  quoted_name: string | null;
+  is_admin: boolean;
 }
 
 export interface ProfileUpdateInput {
@@ -43,7 +54,6 @@ function inferQuotedName(displayName: string): string {
   const cleaned = displayName.trim().toLowerCase();
   if (!cleaned) return '';
 
-  // Exact match first, then first-word match (e.g. "Zico Smith" -> "Zico")
   const exact = ACCOUNT_MEMBERS.find((m) => m.toLowerCase() === cleaned);
   if (exact) return exact;
 
@@ -65,22 +75,28 @@ function getInitials(displayName: string, email: string): string {
   return source.slice(0, 2).toUpperCase();
 }
 
-export function buildUserProfile(user: User | null): UserProfile | null {
+export function buildUserProfile(
+  user: User | null,
+  dbRow: ProfileDbRow | null
+): UserProfile | null {
   if (!user) return null;
 
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
   const rawDisplayName =
+    (dbRow?.display_name && dbRow.display_name.trim()) ||
     (typeof meta.display_name === 'string' && meta.display_name.trim()) ||
     (typeof meta.name === 'string' && meta.name.trim()) ||
     '';
   const rawUsername =
-    typeof meta.username === 'string' ? meta.username.trim() : '';
-  const email = user.email ?? '';
+    (dbRow?.username && dbRow.username.trim()) ||
+    (typeof meta.username === 'string' ? meta.username.trim() : '');
+  const email = user.email ?? dbRow?.email ?? '';
   const fallbackName = rawUsername || email.split('@')[0] || 'Member';
   const displayName = rawDisplayName || fallbackName;
 
   const explicitQuotedName =
-    typeof meta.quoted_name === 'string' ? meta.quoted_name.trim() : '';
+    (dbRow?.quoted_name && dbRow.quoted_name.trim()) ||
+    (typeof meta.quoted_name === 'string' ? meta.quoted_name.trim() : '');
   const quotedName = explicitQuotedName || inferQuotedName(displayName);
 
   return {
@@ -90,6 +106,7 @@ export function buildUserProfile(user: User | null): UserProfile | null {
     username: rawUsername,
     quotedName,
     initials: getInitials(displayName, email),
+    isAdmin: Boolean(dbRow?.is_admin),
   };
 }
 
@@ -112,13 +129,30 @@ export function quoteMatchesProfile(
 
 export function UserProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [dbProfile, setDbProfile] = useState<ProfileDbRow | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const fetchDbProfile = useCallback(async (uid: string | null) => {
+    if (!uid) {
+      setDbProfile(null);
+      return;
+    }
+    const { data } = await supabase
+      .from('profiles')
+      .select('id, email, display_name, username, quoted_name, is_admin')
+      .eq('id', uid)
+      .maybeSingle();
+
+    setDbProfile((data as ProfileDbRow | null) ?? null);
+  }, []);
 
   const refreshUser = useCallback(async () => {
     const { data } = await supabase.auth.getUser();
-    setUser(data.user ?? null);
+    const currentUser = data.user ?? null;
+    setUser(currentUser);
+    await fetchDbProfile(currentUser?.id ?? null);
     setLoading(false);
-  }, []);
+  }, [fetchDbProfile]);
 
   useEffect(() => {
     let active = true;
@@ -126,8 +160,21 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     async function loadSession() {
       const { data } = await supabase.auth.getSession();
       if (!active) return;
-      setUser(data.session?.user ?? null);
-      setLoading(false);
+      const currentUser = data.session?.user ?? null;
+      setUser(currentUser);
+      if (currentUser) {
+        const { data: row } = await supabase
+          .from('profiles')
+          .select('id, email, display_name, username, quoted_name, is_admin')
+          .eq('id', currentUser.id)
+          .maybeSingle();
+        if (active) {
+          setDbProfile((row as ProfileDbRow | null) ?? null);
+        }
+      } else {
+        setDbProfile(null);
+      }
+      if (active) setLoading(false);
     }
 
     loadSession();
@@ -136,15 +183,23 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return;
-      setUser(session?.user ?? null);
-      setLoading(false);
+      const currentUser = session?.user ?? null;
+      setUser(currentUser);
+      if (currentUser) {
+        void fetchDbProfile(currentUser.id).finally(() => {
+          if (active) setLoading(false);
+        });
+      } else {
+        setDbProfile(null);
+        setLoading(false);
+      }
     });
 
     return () => {
       active = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [fetchDbProfile]);
 
   const updateProfile = useCallback(
     async (input: ProfileUpdateInput): Promise<{ error: string | null }> => {
@@ -165,15 +220,30 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
         return { error: error.message };
       }
 
-      if (data.user) {
-        setUser(data.user);
+      const updatedUser = data.user ?? user;
+      if (updatedUser) {
+        setUser(updatedUser);
+        const { data: updatedRow } = await supabase
+          .from('profiles')
+          .update({
+            display_name: trimmedDisplay,
+            username: trimmedUsername || null,
+            quoted_name: trimmedQuoted || null,
+          })
+          .eq('id', updatedUser.id)
+          .select('id, email, display_name, username, quoted_name, is_admin')
+          .maybeSingle();
+
+        if (updatedRow) {
+          setDbProfile(updatedRow as ProfileDbRow);
+        }
       }
       return { error: null };
     },
-    []
+    [user]
   );
 
-  const profile = buildUserProfile(user);
+  const profile = buildUserProfile(user, dbProfile);
 
   return (
     <UserContext.Provider

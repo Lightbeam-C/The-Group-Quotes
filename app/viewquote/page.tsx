@@ -27,9 +27,11 @@ import {
   Database,
   Crown,
   Award,
+  Shield,
 } from 'lucide-react';
 import AppShell from '@/app/components/AppShell';
 import SelectDropdown from '@/app/components/SelectDropdown';
+import { useUser } from '@/app/components/UserContext';
 import { supabase } from '@/app/lib/supabase';
 import {
   PEOPLE,
@@ -181,6 +183,8 @@ export default function ViewQuotePage() {
 function ViewQuoteContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { profile } = useUser();
+  const isAdmin = Boolean(profile?.isAdmin);
   const quoteId = (searchParams.get('quote') ?? '').trim();
 
   const [record, setRecord] = useState<RawQuoteRecord | null>(null);
@@ -400,17 +404,22 @@ function ViewQuoteContent() {
       .map((part) => resolveEditPartPerson(part))
       .join('|');
 
+    const updatePayload: Record<string, unknown> = {
+      quoted_person: combinedPeople,
+      quote: combinedText,
+      type: editType,
+      month: editMonth,
+      year: editYear,
+    };
+
+    if (isAdmin) {
+      updatePayload['QOTM?'] = editQotm;
+      updatePayload['contender?'] = editContender;
+    }
+
     const { data, error } = await supabase
       .from('quotes')
-      .update({
-        quoted_person: combinedPeople,
-        quote: combinedText,
-        type: editType,
-        month: editMonth,
-        year: editYear,
-        'QOTM?': editQotm,
-        'contender?': editContender,
-      })
+      .update(updatePayload)
       .eq('id', record.id ?? quoteId)
       .select()
       .maybeSingle();
@@ -813,33 +822,50 @@ function ViewQuoteContent() {
             </div>
           </div>
 
-          {/* QOTM & Contender Toggles */}
-          <div className="mt-5 pt-5 border-t border-white/[0.07] flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setEditQotm((prev) => !prev)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                editQotm
-                  ? 'bg-yellow-400 border-yellow-300 text-[#0B0E1F] shadow-[0_2px_14px_rgba(250,204,21,0.3)]'
-                  : 'bg-[#202531] border-[#3A4358] text-slate-300 hover:border-yellow-400/50 hover:text-yellow-200'
-              }`}
-            >
-              <Crown size={15} />
-              <span>Quote of the Month (QOTM)</span>
-            </button>
+          {/* QOTM & Contender Toggles (Admin Only) */}
+          <div className="mt-5 pt-5 border-t border-white/[0.07]">
+            {isAdmin ? (
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-yellow-300/90">
+                  <Shield size={12} />
+                  <span>Admin Honors Controls</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setEditQotm((prev) => !prev)}
+                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                      editQotm
+                        ? 'bg-yellow-400 border-yellow-300 text-[#0B0E1F] shadow-[0_2px_14px_rgba(250,204,21,0.3)]'
+                        : 'bg-[#202531] border-[#3A4358] text-slate-300 hover:border-yellow-400/50 hover:text-yellow-200'
+                    }`}
+                  >
+                    <Crown size={15} />
+                    <span>Quote of the Month (QOTM)</span>
+                  </button>
 
-            <button
-              type="button"
-              onClick={() => setEditContender((prev) => !prev)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                editContender
-                  ? 'bg-amber-400/20 border-amber-400/55 text-amber-200'
-                  : 'bg-[#202531] border-[#3A4358] text-slate-300 hover:border-amber-400/50 hover:text-amber-200'
-              }`}
-            >
-              <Award size={15} />
-              <span>QOTM Contender</span>
-            </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditContender((prev) => !prev)}
+                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                      editContender
+                        ? 'bg-amber-400/20 border-amber-400/55 text-amber-200'
+                        : 'bg-[#202531] border-[#3A4358] text-slate-300 hover:border-amber-400/50 hover:text-amber-200'
+                    }`}
+                  >
+                    <Award size={15} />
+                    <span>QOTM Contender</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-2 text-xs text-slate-400">
+                <Shield size={13} className="text-slate-500" />
+                <span>
+                  Only admins can change Quote of the Month or Contender status. All edits are saved to the 30-day history.
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Edit Footer */}
@@ -1144,7 +1170,7 @@ function ViewQuoteContent() {
                   Delete Quote #{String(record.id ?? quoteId)}?
                 </h2>
                 <p className="text-sm text-slate-400 mt-1 leading-relaxed">
-                  This will permanently remove this quote from The Group archive. This action cannot be undone.
+                  This quote will be removed from the archive and stored in the Admin Trash, where an administrator can restore it for up to 30 days.
                 </p>
               </div>
             </div>

@@ -12,6 +12,7 @@ import {
   PanelLeftOpen,
   Menu,
   X,
+  Shield,
 } from 'lucide-react';
 import { useSidebar } from './SidebarContext';
 import { useUser } from './UserContext';
@@ -29,6 +30,10 @@ const mainNav: NavItem[] = [
 const quotesNav: NavItem[] = [
   { label: 'Add Quote', href: '/addquote', icon: Plus },
   { label: 'View Quotes', href: '/viewquotes', icon: TextAlignStart },
+];
+
+const adminNav: NavItem[] = [
+  { label: 'Admin Panel', href: '/admin', icon: Shield },
 ];
 
 export default function AppShell({
@@ -132,6 +137,21 @@ export default function AppShell({
                   onNavigate={() => setMobileOpen(false)}
                 />
               ))}
+
+              {profile?.isAdmin && (
+                <>
+                  <SidebarDivider label="Admin" expanded={true} />
+                  {adminNav.map((item) => (
+                    <SidebarLink
+                      key={item.href}
+                      item={item}
+                      active={pathname === item.href}
+                      expanded={true}
+                      onNavigate={() => setMobileOpen(false)}
+                    />
+                  ))}
+                </>
+              )}
             </nav>
 
             {profile && (
@@ -241,6 +261,20 @@ export default function AppShell({
               expanded={isOpen}
             />
           ))}
+
+          {profile?.isAdmin && (
+            <>
+              <SidebarDivider label="Admin" expanded={isOpen} />
+              {adminNav.map((item) => (
+                <SidebarLink
+                  key={item.href}
+                  item={item}
+                  active={pathname === item.href}
+                  expanded={isOpen}
+                />
+              ))}
+            </>
+          )}
         </nav>
 
         {/* Bottom Footer / Account Profile */}
@@ -265,9 +299,18 @@ export default function AppShell({
                   isOpen ? 'opacity-100 max-w-[150px]' : 'opacity-0 max-w-0 hidden'
                 }`}
               >
-                <p className="text-xs font-semibold text-white truncate leading-tight">
-                  {profile.displayName}
-                </p>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-xs font-semibold text-white truncate leading-tight">
+                    {profile.displayName}
+                  </p>
+                  {profile.isAdmin && (
+                    <Shield
+                      size={11}
+                      className="text-yellow-400 shrink-0"
+                      aria-label="Administrator"
+                    />
+                  )}
+                </div>
                 <p className="text-[11px] text-slate-400 truncate">
                   {profile.quotedName
                     ? `Linked: ${profile.quotedName}`
