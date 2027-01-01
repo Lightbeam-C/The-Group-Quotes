@@ -23,7 +23,7 @@ interface NavItem {
 }
 
 const mainNav: NavItem[] = [
-  { label: 'Home', href: '/', icon: House },
+  { label: 'Dashboard', href: '/dashboard', icon: House },
 ];
 
 const quotesNav: NavItem[] = [
@@ -47,7 +47,7 @@ export default function AppShell({
     <div className="h-screen w-screen overflow-hidden bg-[#010612] text-slate-100 flex flex-col md:flex-row p-2.5 sm:p-3 gap-2.5 sm:gap-3">
       {/* Mobile Top Bar */}
       <header className="md:hidden flex items-center justify-between px-4 py-3 rounded-2xl bg-[#181A39] border border-white/[0.08] shrink-0">
-        <Link href="/" className="flex items-center gap-2.5">
+        <Link href="/dashboard" className="flex items-center gap-2.5">
           <Image
             src="/TheGroupLogo.png"
             alt="The Group Logo"
@@ -81,7 +81,7 @@ export default function AppShell({
           <aside className="relative z-10 w-68 max-w-[82vw] h-full bg-[#181A39] border-r border-white/[0.08] p-4 flex flex-col shadow-2xl">
             <div className="flex items-center justify-between pb-4 mb-2 border-b border-white/[0.08]">
               <Link
-                href="/"
+                href="/dashboard"
                 onClick={() => setMobileOpen(false)}
                 className="flex items-center gap-3"
               >
@@ -177,7 +177,7 @@ export default function AppShell({
           }`}
         >
           <Link
-            href="/"
+            href="/dashboard"
             className={`flex items-center gap-3 min-w-0 group ${
               isOpen ? '' : 'justify-center'
             }`}

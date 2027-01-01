@@ -39,7 +39,7 @@ export default function LoginPage() {
       setError(authError.message);
       setPassword('');
     } else {
-      router.push('/');
+      router.push('/dashboard');
     }
   };
 
