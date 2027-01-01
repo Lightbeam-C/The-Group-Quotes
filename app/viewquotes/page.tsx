@@ -179,7 +179,9 @@ export default function ViewQuotesPage() {
   const [showBackToTop, setShowBackToTop] = useState<boolean>(false);
 
   const pageRootRef = useRef<HTMLDivElement>(null);
+  const filterBarRef = useRef<HTMLDivElement>(null);
   const lastScrollTopRef = useRef<number>(0);
+  const ignoreScrollUntilRef = useRef<number>(0);
 
   const fetchQuotes = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
@@ -268,8 +270,12 @@ export default function ViewQuotesPage() {
 
       setShowBackToTop(currentTop > 280);
 
-      // If scrolling downward past the header, tuck the filter drawer away
-      if (currentTop > 140 && currentTop - prevTop > 14) {
+      // Only auto-collapse on genuine user downward scroll (not right after clicking Filters)
+      if (
+        Date.now() > ignoreScrollUntilRef.current &&
+        currentTop > 140 &&
+        currentTop - prevTop > 36
+      ) {
         setFiltersOpen(false);
       }
 
@@ -279,6 +285,44 @@ export default function ViewQuotesPage() {
     scrollEl.addEventListener('scroll', handleScroll, { passive: true });
     return () => scrollEl.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // Close filter panel when clicking outside or pressing Escape
+  useEffect(() => {
+    if (!filtersOpen) return;
+
+    function handlePointerDown(event: MouseEvent) {
+      if (
+        filterBarRef.current &&
+        !filterBarRef.current.contains(event.target as Node)
+      ) {
+        setFiltersOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setFiltersOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [filtersOpen]);
+
+  function toggleFiltersPanel() {
+    ignoreScrollUntilRef.current = Date.now() + 500;
+    const scrollEl = pageRootRef.current?.closest(
+      '[data-scroll-container="true"]'
+    ) as HTMLElement | null;
+    if (scrollEl) {
+      lastScrollTopRef.current = scrollEl.scrollTop;
+    }
+    setFiltersOpen((prev) => !prev);
+  }
 
   function scrollToTop() {
     const scrollEl = pageRootRef.current?.closest(
@@ -553,77 +597,79 @@ export default function ViewQuotesPage() {
           </div>
         )}
 
-        {/* Sticky Compact Search & Collapsible Filter Bar */}
-        <div className="sticky top-2 z-30 bg-[#121530]/95 backdrop-blur-md border border-white/[0.1] rounded-2xl p-2.5 sm:p-3 shadow-[0_10px_30px_rgba(0,0,0,0.45)] space-y-2.5">
-          {/* Always-visible 1-line compact controls */}
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 min-w-0">
-              <Search
-                size={15}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search quotes or people..."
-                className="w-full h-9 sm:h-10 pl-9 pr-8 rounded-xl bg-[#202531] border border-[#3A4358] focus:border-blue-400 focus:ring-2 focus:ring-blue-500/25 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none transition-all"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                >
-                  <X size={13} />
-                </button>
-              )}
-            </div>
+        {/* Sticky Compact Search & Floating Collapsible Filter Bar */}
+        <div ref={filterBarRef} className="sticky top-2 z-30">
+          <div className="bg-[#121530]/95 backdrop-blur-md border border-white/[0.1] rounded-2xl p-2.5 sm:p-3 shadow-[0_10px_30px_rgba(0,0,0,0.45)]">
+            {/* Always-visible 1-line compact controls */}
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1 min-w-0">
+                <Search
+                  size={15}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search quotes or people..."
+                  className="w-full h-9 sm:h-10 pl-9 pr-8 rounded-xl bg-[#202531] border border-[#3A4358] focus:border-blue-400 focus:ring-2 focus:ring-blue-500/25 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none transition-all"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear search"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
 
-            <button
-              type="button"
-              onClick={() => setFiltersOpen((prev) => !prev)}
-              aria-expanded={filtersOpen}
-              className={`inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 px-3 sm:px-3.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer shrink-0 ${
-                filtersOpen
-                  ? 'bg-blue-500/25 border-blue-400/55 text-white'
-                  : 'bg-[#202531] hover:bg-[#272D3D] border-[#3A4358] text-slate-200'
-              }`}
-            >
-              <SlidersHorizontal size={14} className="text-blue-400" />
-              <span>Filters</span>
-              {activeFilterCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-blue-500/30 text-blue-100 text-[10px] font-bold">
-                  {activeFilterCount}
-                </span>
-              )}
-              <ChevronDown
-                size={14}
-                className={`opacity-75 transition-transform duration-200 ${
-                  filtersOpen ? 'rotate-180' : ''
+              <button
+                type="button"
+                onClick={toggleFiltersPanel}
+                aria-expanded={filtersOpen}
+                className={`inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 px-3 sm:px-3.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer shrink-0 ${
+                  filtersOpen
+                    ? 'bg-blue-500/25 border-blue-400/55 text-white'
+                    : 'bg-[#202531] hover:bg-[#272D3D] border-[#3A4358] text-slate-200'
                 }`}
-              />
-            </button>
+              >
+                <SlidersHorizontal size={14} className="text-blue-400" />
+                <span>Filters</span>
+                {activeFilterCount > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full bg-blue-500/30 text-blue-100 text-[10px] font-bold">
+                    {activeFilterCount}
+                  </span>
+                )}
+                <ChevronDown
+                  size={14}
+                  className={`opacity-75 transition-transform duration-200 ${
+                    filtersOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
 
-            <button
-              type="button"
-              onClick={toggleQotmOnly}
-              title="Show only Quotes of the Month"
-              className={`inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer shrink-0 ${
-                qotmOnly
-                  ? 'bg-yellow-400 border-yellow-300 text-[#0B0E1F] shadow-[0_2px_14px_rgba(250,204,21,0.3)]'
-                  : 'bg-yellow-400/10 hover:bg-yellow-400/20 border-yellow-400/30 text-yellow-200'
-              }`}
-            >
-              <Crown size={14} />
-              <span className="hidden sm:inline">QOTM</span>
-            </button>
+              <button
+                type="button"
+                onClick={toggleQotmOnly}
+                title="Show only Quotes of the Month"
+                className={`inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+                  qotmOnly
+                    ? 'bg-yellow-400 border-yellow-300 text-[#0B0E1F] shadow-[0_2px_14px_rgba(250,204,21,0.3)]'
+                    : 'bg-yellow-400/10 hover:bg-yellow-400/20 border-yellow-400/30 text-yellow-200'
+                }`}
+              >
+                <Crown size={14} />
+                <span className="hidden sm:inline">QOTM</span>
+              </button>
+            </div>
           </div>
 
-          {/* Collapsible Category Filters + Sort Panel */}
+          {/* Floating Collapsible Category Filters + Sort Panel (zero layout shift!) */}
           {filtersOpen && (
-            <div className="pt-2.5 border-t border-white/[0.08] space-y-2.5">
+            <div className="absolute left-0 right-0 top-full mt-2 z-40 bg-[#121530]/98 backdrop-blur-md border border-white/[0.12] rounded-2xl p-3.5 shadow-[0_18px_50px_rgba(0,0,0,0.65)] space-y-3">
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                 <SelectDropdown
                   options={yearOptions}
@@ -677,33 +723,36 @@ export default function ViewQuotesPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
-                <span className="text-[11px] text-slate-400">
-                  Tip: Filters auto-hide as you scroll down through quotes.
-                </span>
-                <div className="flex items-center gap-2">
-                  {isFiltered && (
-                    <button
-                      type="button"
-                      onClick={showAllQuotes}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-slate-200 text-xs font-medium transition-colors cursor-pointer"
-                    >
-                      <span>Show All</span>
-                    </button>
-                  )}
+              <div className="flex items-center justify-end gap-2 flex-wrap pt-1 border-t border-white/[0.07]">
+                {isFiltered && (
+                  <button
+                    type="button"
+                    onClick={showAllQuotes}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-slate-200 text-xs font-medium transition-colors cursor-pointer"
+                  >
+                    <span>Show All</span>
+                  </button>
+                )}
 
-                  {!isDefaultView && (
-                    <button
-                      type="button"
-                      onClick={resetToDefaultView}
-                      title={`Reset to ${currentMonth} ${currentYear} • Sus`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-slate-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
-                    >
-                      <RotateCcw size={12} />
-                      <span>Default</span>
-                    </button>
-                  )}
-                </div>
+                {!isDefaultView && (
+                  <button
+                    type="button"
+                    onClick={resetToDefaultView}
+                    title={`Reset to ${currentMonth} ${currentYear} • Sus`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-slate-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+                  >
+                    <RotateCcw size={12} />
+                    <span>Default</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen(false)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-100 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <span>Done</span>
+                </button>
               </div>
             </div>
           )}
