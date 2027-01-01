@@ -138,7 +138,7 @@ export default function ProfilePage() {
 
   return (
     <AppShell>
-      <div className="max-w-3xl mx-auto px-5 sm:px-8 py-7 sm:py-10">
+      <div className="animate-page-enter max-w-3xl mx-auto px-5 sm:px-8 py-7 sm:py-10">
         {/* Header */}
         <div className="mb-7">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/12 border border-blue-400/25 text-blue-300 text-xs font-medium mb-3">

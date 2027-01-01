@@ -80,10 +80,10 @@ export default function AppShell({
           aria-modal="true"
         >
           <div
-            className="fixed inset-0 bg-black/70 backdrop-blur-xs"
+            className="animate-backdrop-in fixed inset-0 bg-black/70 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 w-68 max-w-[82vw] h-full bg-[#181A39] border-r border-white/[0.08] p-4 flex flex-col shadow-2xl">
+          <aside className="animate-drawer-in relative z-10 w-68 max-w-[82vw] h-full bg-[#181A39] border-r border-white/[0.08] p-4 flex flex-col shadow-2xl">
             <div className="flex items-center justify-between pb-4 mb-2 border-b border-white/[0.08]">
               <Link
                 href="/dashboard"

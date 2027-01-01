@@ -282,7 +282,7 @@ export default function HomePage() {
 
   return (
     <AppShell>
-      <div className="max-w-6xl mx-auto px-5 sm:px-8 py-7 sm:py-9 space-y-6">
+      <div className="animate-page-enter max-w-6xl mx-auto px-5 sm:px-8 py-7 sm:py-9 space-y-6">
         {/* Personalized Header + Quick Access Buttons */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div>
@@ -549,7 +549,7 @@ export default function HomePage() {
                     <Link
                       key={quote.id}
                       href={`/viewquote?quote=${encodeURIComponent(quote.id)}`}
-                      className={`group block rounded-xl border px-4 py-3.5 transition-all duration-150 ${
+                      className={`group block rounded-xl border px-4 py-3.5 transition-all duration-200 ease-out hover:-translate-y-[1px] active:scale-[0.995] ${
                         quote.isQotm
                           ? 'bg-gradient-to-r from-yellow-400/[0.08] via-[#181A39]/95 to-[#181A39]/95 border-yellow-400/45 hover:border-yellow-400/75'
                           : 'bg-[#181A39]/90 hover:bg-[#1E2147] border-white/[0.07] hover:border-blue-400/45'
@@ -866,7 +866,7 @@ function StatCard({
   subtext: string;
 }) {
   return (
-    <div className="bg-[#121530]/90 border border-white/[0.08] rounded-2xl p-4 sm:p-5 shadow-[0_10px_28px_rgba(0,0,0,0.28)] flex flex-col justify-between">
+    <div className="bg-[#121530]/90 border border-white/[0.08] hover:border-white/[0.15] rounded-2xl p-4 sm:p-5 shadow-[0_10px_28px_rgba(0,0,0,0.28)] transition-all duration-200 hover:-translate-y-0.5 flex flex-col justify-between">
       <div className="flex items-center justify-between gap-2 mb-3">
         <span className="text-xs font-semibold text-slate-400">{label}</span>
         <div

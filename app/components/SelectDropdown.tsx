@@ -89,7 +89,7 @@ export default function SelectDropdown({
         onClick={() => setOpen((prev) => !prev)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`w-full flex items-center justify-between gap-2 rounded-xl border transition-all duration-150 focus:outline-none focus:ring-2 ${
+        className={`w-full flex items-center justify-between gap-2 rounded-xl border transition-all duration-150 active:scale-[0.985] focus:outline-none focus:ring-2 ${
           accent === 'blue'
             ? 'focus:ring-blue-500/40'
             : accent === 'yellow'
@@ -114,7 +114,7 @@ export default function SelectDropdown({
       {open && (
         <div
           role="listbox"
-          className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-xl bg-[#13172B] border border-[#3A4358]/90 shadow-[0_16px_40px_rgba(0,0,0,0.6)] overflow-hidden"
+          className="animate-dropdown-in absolute left-0 right-0 top-full mt-1.5 z-40 rounded-xl bg-[#13172B] border border-[#3A4358]/90 shadow-[0_16px_40px_rgba(0,0,0,0.6)] overflow-hidden"
         >
           <div className="max-h-56 overflow-y-auto py-1">
             {options.map((option) => {

@@ -530,7 +530,7 @@ export default function ViewQuotesPage() {
     <AppShell>
       <div
         ref={pageRootRef}
-        className="w-full max-w-6xl mx-auto px-3.5 sm:px-7 py-5 sm:py-6 flex flex-col gap-3.5 sm:gap-4 pb-12"
+        className="animate-page-enter w-full max-w-6xl mx-auto px-3.5 sm:px-7 py-5 sm:py-6 flex flex-col gap-3.5 sm:gap-4 pb-12"
       >
         {/* Page Header (Scrolls away naturally to maximize quote reading room) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -581,7 +581,7 @@ export default function ViewQuotesPage() {
 
         {/* Deleted confirmation toast */}
         {deletedBanner && (
-          <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-green-500/15 border border-green-500/35 text-green-300 text-xs sm:text-sm font-medium">
+          <div className="animate-toast-in flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-green-500/15 border border-green-500/35 text-green-300 text-xs sm:text-sm font-medium">
             <div className="flex items-center gap-2.5">
               <CheckCircle2 size={16} className="shrink-0 text-green-400" />
               <span>Quote moved to Admin Trash.</span>
@@ -667,95 +667,100 @@ export default function ViewQuotesPage() {
             </div>
           </div>
 
-          {/* Floating Collapsible Category Filters + Sort Panel (zero layout shift!) */}
-          {filtersOpen && (
-            <div className="absolute left-0 right-0 top-full mt-2 z-40 bg-[#121530]/98 backdrop-blur-md border border-white/[0.12] rounded-2xl p-3.5 shadow-[0_18px_50px_rgba(0,0,0,0.65)] space-y-3">
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-                <SelectDropdown
-                  options={yearOptions}
-                  value={selectedYear}
-                  onChange={setSelectedYear}
-                  placeholder="Year"
-                  accent={selectedYear === ALL_YEARS ? 'neutral' : 'yellow'}
-                  size="sm"
-                  icon={<Calendar size={14} />}
-                />
+          {/* Floating Collapsible Category Filters + Sort Panel (smooth slide in & out, zero layout shift!) */}
+          <div
+            aria-hidden={!filtersOpen}
+            className={`absolute left-0 right-0 top-full mt-2 z-40 bg-[#121530]/98 backdrop-blur-md border border-white/[0.12] rounded-2xl p-3.5 shadow-[0_18px_50px_rgba(0,0,0,0.65)] space-y-3 origin-top transition-all duration-250 ease-out ${
+              filtersOpen
+                ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+                : 'opacity-0 -translate-y-3 scale-[0.98] pointer-events-none'
+            }`}
+          >
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+              <SelectDropdown
+                options={yearOptions}
+                value={selectedYear}
+                onChange={setSelectedYear}
+                placeholder="Year"
+                accent={selectedYear === ALL_YEARS ? 'neutral' : 'yellow'}
+                size="sm"
+                icon={<Calendar size={14} />}
+              />
 
-                <SelectDropdown
-                  options={monthOptions}
-                  value={selectedMonth}
-                  onChange={setSelectedMonth}
-                  placeholder="Month"
-                  accent={selectedMonth === ALL_MONTHS ? 'neutral' : 'yellow'}
-                  size="sm"
-                  icon={<Calendar size={14} />}
-                />
+              <SelectDropdown
+                options={monthOptions}
+                value={selectedMonth}
+                onChange={setSelectedMonth}
+                placeholder="Month"
+                accent={selectedMonth === ALL_MONTHS ? 'neutral' : 'yellow'}
+                size="sm"
+                icon={<Calendar size={14} />}
+              />
 
-                <SelectDropdown
-                  options={personOptions}
-                  value={selectedPerson}
-                  onChange={setSelectedPerson}
-                  placeholder="Person"
-                  accent={selectedPerson === ALL_PEOPLE ? 'neutral' : 'blue'}
-                  size="sm"
-                  icon={<User size={14} />}
-                />
+              <SelectDropdown
+                options={personOptions}
+                value={selectedPerson}
+                onChange={setSelectedPerson}
+                placeholder="Person"
+                accent={selectedPerson === ALL_PEOPLE ? 'neutral' : 'blue'}
+                size="sm"
+                icon={<User size={14} />}
+              />
 
-                <SelectDropdown
-                  options={typeOptions}
-                  value={selectedType}
-                  onChange={setSelectedType}
-                  placeholder="Type"
-                  accent={selectedType === ALL_TYPES ? 'neutral' : 'yellow'}
-                  size="sm"
-                  icon={<Tag size={14} />}
-                />
+              <SelectDropdown
+                options={typeOptions}
+                value={selectedType}
+                onChange={setSelectedType}
+                placeholder="Type"
+                accent={selectedType === ALL_TYPES ? 'neutral' : 'yellow'}
+                size="sm"
+                icon={<Tag size={14} />}
+              />
 
-                <SelectDropdown
-                  options={[...SORT_OPTIONS]}
-                  value={sortBy}
-                  onChange={(val) => setSortBy(val as SortOption)}
-                  placeholder="Sort order"
-                  accent="neutral"
-                  size="sm"
-                  icon={<ArrowUpDown size={14} />}
-                  className="col-span-2 sm:col-span-2 lg:col-span-1"
-                />
-              </div>
+              <SelectDropdown
+                options={[...SORT_OPTIONS]}
+                value={sortBy}
+                onChange={(val) => setSortBy(val as SortOption)}
+                placeholder="Sort order"
+                accent="neutral"
+                size="sm"
+                icon={<ArrowUpDown size={14} />}
+                className="col-span-2 sm:col-span-2 lg:col-span-1"
+              />
+            </div>
 
-              <div className="flex items-center justify-end gap-2 flex-wrap pt-1 border-t border-white/[0.07]">
-                {isFiltered && (
-                  <button
-                    type="button"
-                    onClick={showAllQuotes}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-slate-200 text-xs font-medium transition-colors cursor-pointer"
-                  >
-                    <span>Show All</span>
-                  </button>
-                )}
-
-                {!isDefaultView && (
-                  <button
-                    type="button"
-                    onClick={resetToDefaultView}
-                    title={`Reset to ${currentMonth} ${currentYear} • Sus`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-slate-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
-                  >
-                    <RotateCcw size={12} />
-                    <span>Default</span>
-                  </button>
-                )}
-
+            <div className="flex items-center justify-end gap-2 flex-wrap pt-1 border-t border-white/[0.07]">
+              {isFiltered && (
                 <button
                   type="button"
-                  onClick={() => setFiltersOpen(false)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-100 text-xs font-semibold transition-colors cursor-pointer"
+                  onClick={showAllQuotes}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-slate-200 text-xs font-medium transition-colors cursor-pointer"
                 >
-                  <span>Done</span>
+                  <span>Show All</span>
                 </button>
-              </div>
+              )}
+
+              {!isDefaultView && (
+                <button
+                  type="button"
+                  onClick={resetToDefaultView}
+                  title={`Reset to ${currentMonth} ${currentYear} • Sus`}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-slate-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+                >
+                  <RotateCcw size={12} />
+                  <span>Default</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-100 text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <span>Done</span>
+              </button>
             </div>
-          )}
+          </div>
         </div>
 
         {/* Quotes Archive Container (Flows naturally so you see many quotes at once) */}
@@ -925,19 +930,22 @@ export default function ViewQuotesPage() {
           </div>
         </section>
 
-        {/* Floating Back-to-Top Button */}
-        {showBackToTop && (
-          <button
-            type="button"
-            onClick={scrollToTop}
-            aria-label="Scroll back to top"
-            title="Back to top"
-            className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-[0_8px_24px_rgba(37,99,235,0.45)] border border-blue-400/40 transition-all cursor-pointer"
-          >
-            <ArrowUp size={15} />
-            <span className="hidden sm:inline">Top</span>
-          </button>
-        )}
+        {/* Floating Back-to-Top Button (smooth slide & fade in/out) */}
+        <button
+          type="button"
+          onClick={scrollToTop}
+          aria-label="Scroll back to top"
+          title="Back to top"
+          tabIndex={showBackToTop ? 0 : -1}
+          className={`fixed bottom-6 right-6 z-40 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs font-semibold shadow-[0_8px_24px_rgba(37,99,235,0.45)] border border-blue-400/40 transition-all duration-250 ease-out cursor-pointer ${
+            showBackToTop
+              ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+              : 'opacity-0 translate-y-4 scale-90 pointer-events-none'
+          }`}
+        >
+          <ArrowUp size={15} />
+          <span className="hidden sm:inline">Top</span>
+        </button>
       </div>
     </AppShell>
   );
@@ -951,7 +959,7 @@ function QuoteCard({ quote }: { quote: NormalizedQuote }) {
 
   const cardInner = (
     <article
-      className={`group rounded-xl border px-4 py-3.5 transition-all duration-150 shadow-[0_2px_10px_rgba(0,0,0,0.18)] hover:shadow-[0_6px_22px_rgba(0,0,0,0.28)] ${
+      className={`group rounded-xl border px-4 py-3.5 transition-all duration-200 ease-out hover:-translate-y-[1px] active:scale-[0.995] shadow-[0_2px_10px_rgba(0,0,0,0.18)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.3)] ${
         quote.isQotm
           ? 'bg-gradient-to-r from-yellow-400/[0.08] via-[#181A39]/95 to-[#181A39]/95 hover:via-[#1E2147] border-yellow-400/45 hover:border-yellow-400/75'
           : 'bg-[#181A39]/90 hover:bg-[#1E2147] border-white/[0.07] hover:border-blue-400/45'
@@ -996,7 +1004,7 @@ function QuoteCard({ quote }: { quote: NormalizedQuote }) {
               {quote.dbId && (
                 <ChevronRight
                   size={15}
-                  className="text-slate-500 group-hover:text-blue-300 group-hover:translate-x-0.5 transition-all ml-0.5"
+                  className="text-slate-500 group-hover:text-blue-300 group-hover:translate-x-1 transition-all duration-200 ml-0.5"
                 />
               )}
             </div>

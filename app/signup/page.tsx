@@ -71,7 +71,7 @@ export default function SignupPage() {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_45%_at_50%_0%,rgba(59,130,246,0.16),transparent)]"
       />
 
-      <div className="relative z-10 w-full max-w-md">
+      <div className="animate-page-enter relative z-10 w-full max-w-md">
         <div className="bg-[#181A39] border border-white/[0.08] rounded-2xl p-7 sm:p-8 shadow-[0_20px_60px_rgba(0,0,0,0.55)]">
           {/* Brand Header */}
           <div className="flex flex-col items-center text-center mb-6">

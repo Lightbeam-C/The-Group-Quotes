@@ -81,7 +81,7 @@ export default function LandingPage() {
 
       {/* Main Hero / Under Construction Section */}
       <main className="relative z-10 flex-1 flex items-center justify-center px-5 sm:px-8 py-12 sm:py-16">
-        <div className="w-full max-w-4xl space-y-8">
+        <div className="animate-page-enter w-full max-w-4xl space-y-8">
           <section className="relative bg-[#181A39] border border-white/[0.08] rounded-3xl p-8 sm:p-12 text-center shadow-[0_24px_70px_rgba(0,0,0,0.55)] overflow-hidden">
             <div
               aria-hidden="true"

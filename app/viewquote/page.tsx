@@ -508,14 +508,17 @@ function ViewQuoteContent() {
     .join(' ');
 
   return (
-    <div className="max-w-4xl mx-auto px-5 sm:px-8 py-7 sm:py-10">
+    <div className="animate-slide-in-right max-w-4xl mx-auto px-5 sm:px-8 py-7 sm:py-10">
       {/* Top Back Navigation & Action Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
         <Link
           href="/viewquotes"
-          className="inline-flex items-center gap-2 self-start px-3.5 py-2 rounded-xl bg-[#121530] hover:bg-[#1E2147] border border-white/[0.08] text-slate-300 hover:text-white text-sm font-medium transition-colors"
+          className="group inline-flex items-center gap-2 self-start px-3.5 py-2 rounded-xl bg-[#121530] hover:bg-[#1E2147] border border-white/[0.08] text-slate-300 hover:text-white text-sm font-medium transition-all"
         >
-          <ArrowLeft size={16} />
+          <ArrowLeft
+            size={16}
+            className="transition-transform duration-200 group-hover:-translate-x-1"
+          />
           <span>Back to View Quotes</span>
         </Link>
 
@@ -585,14 +588,14 @@ function ViewQuoteContent() {
 
       {/* Status / Error Banners */}
       {statusBanner && (
-        <div className="flex items-center gap-3 px-4 py-3 mb-5 rounded-xl bg-green-500/15 border border-green-500/35 text-green-300 text-sm font-medium">
+        <div className="animate-toast-in flex items-center gap-3 px-4 py-3 mb-5 rounded-xl bg-green-500/15 border border-green-500/35 text-green-300 text-sm font-medium">
           <CheckCircle2 size={18} className="shrink-0 text-green-400" />
           <span>{statusBanner}</span>
         </div>
       )}
 
       {actionError && (
-        <div className="flex items-center gap-3 px-4 py-3 mb-5 rounded-xl bg-red-500/15 border border-red-500/35 text-red-200 text-sm font-medium">
+        <div className="animate-toast-in flex items-center gap-3 px-4 py-3 mb-5 rounded-xl bg-red-500/15 border border-red-500/35 text-red-200 text-sm font-medium">
           <AlertCircle size={18} className="shrink-0 text-red-400" />
           <span>{actionError}</span>
         </div>
@@ -642,7 +645,7 @@ function ViewQuoteContent() {
         /* ================= EDIT MODE ================= */
         <form
           onSubmit={handleSaveEdit}
-          className="bg-[#121530]/90 border border-blue-400/30 rounded-2xl p-5 sm:p-7 shadow-[0_14px_40px_rgba(0,0,0,0.35)]"
+          className="animate-page-enter bg-[#121530]/90 border border-blue-400/30 rounded-2xl p-5 sm:p-7 shadow-[0_14px_40px_rgba(0,0,0,0.35)]"
         >
           <div className="flex items-center justify-between gap-3 pb-4 mb-5 border-b border-white/[0.07]">
             <div>
@@ -707,7 +710,7 @@ function ViewQuoteContent() {
                 </div>
 
                 {part.person === 'Other' && (
-                  <div className="sm:pl-9.5 flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-white/[0.06]">
+                  <div className="animate-toast-in sm:pl-9.5 flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-white/[0.06]">
                     <div className="relative flex-1">
                       <User
                         size={14}
@@ -899,7 +902,7 @@ function ViewQuoteContent() {
         </form>
       ) : (
         /* ================= VIEW MODE ================= */
-        <div className="space-y-5">
+        <div className="animate-page-enter space-y-5">
           {/* Hero Quote Showcase Card */}
           <section
             className={`relative border rounded-2xl p-6 sm:p-8 shadow-[0_14px_40px_rgba(0,0,0,0.35)] overflow-hidden ${
@@ -1150,13 +1153,13 @@ function ViewQuoteContent() {
           aria-labelledby="delete-modal-title"
         >
           <div
-            className="fixed inset-0 bg-black/75 backdrop-blur-xs"
+            className="animate-backdrop-in fixed inset-0 bg-black/75 backdrop-blur-xs"
             onClick={() => {
               if (!deleting) setConfirmDeleteOpen(false);
             }}
           />
 
-          <div className="relative z-10 w-full max-w-md bg-[#181A39] border border-red-500/30 rounded-2xl p-6 shadow-[0_24px_70px_rgba(0,0,0,0.7)]">
+          <div className="animate-modal-in relative z-10 w-full max-w-md bg-[#181A39] border border-red-500/30 rounded-2xl p-6 shadow-[0_24px_70px_rgba(0,0,0,0.7)]">
             <div className="flex items-start gap-4">
               <div className="w-11 h-11 rounded-xl bg-red-500/15 border border-red-500/35 flex items-center justify-center text-red-400 shrink-0">
                 <AlertTriangle size={22} />

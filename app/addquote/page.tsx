@@ -180,7 +180,7 @@ export default function AddQuotePage() {
 
   return (
     <AppShell>
-      <div className="max-w-4xl mx-auto px-5 sm:px-8 py-7 sm:py-10">
+      <div className="animate-page-enter max-w-4xl mx-auto px-5 sm:px-8 py-7 sm:py-10">
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
           <div>
@@ -299,7 +299,7 @@ export default function AddQuotePage() {
 
                   {/* Custom Name Input when "Other" is selected */}
                   {part.person === 'Other' && (
-                    <div className="sm:pl-9.5 flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-white/[0.06]">
+                    <div className="animate-toast-in sm:pl-9.5 flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-white/[0.06]">
                       <div className="relative flex-1">
                         <User
                           size={14}

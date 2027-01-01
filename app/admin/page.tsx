@@ -559,7 +559,7 @@ export default function AdminDashboardPage() {
 
   return (
     <AppShell>
-      <div className="max-w-6xl mx-auto px-5 sm:px-8 py-7 sm:py-9 space-y-6">
+      <div className="animate-page-enter max-w-6xl mx-auto px-5 sm:px-8 py-7 sm:py-9 space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
@@ -591,14 +591,14 @@ export default function AdminDashboardPage() {
 
         {/* Alerts */}
         {banner && (
-          <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-green-500/15 border border-green-500/35 text-green-300 text-sm font-medium">
+          <div className="animate-toast-in flex items-center gap-2.5 px-4 py-3 rounded-xl bg-green-500/15 border border-green-500/35 text-green-300 text-sm font-medium">
             <CheckCircle2 size={17} className="shrink-0 text-green-400" />
             <span>{banner}</span>
           </div>
         )}
 
         {errorMsg && (
-          <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-red-500/15 border border-red-500/35 text-red-200 text-sm font-medium">
+          <div className="animate-toast-in flex items-center gap-2.5 px-4 py-3 rounded-xl bg-red-500/15 border border-red-500/35 text-red-200 text-sm font-medium">
             <AlertCircle size={17} className="shrink-0 text-red-400" />
             <span>{errorMsg}</span>
           </div>
@@ -696,7 +696,10 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Tab Content Container */}
-        <section className="bg-[#121530]/90 border border-white/[0.08] rounded-2xl p-5 sm:p-6 shadow-[0_14px_40px_rgba(0,0,0,0.35)]">
+        <section
+          key={activeTab}
+          className="animate-page-enter bg-[#121530]/90 border border-white/[0.08] rounded-2xl p-5 sm:p-6 shadow-[0_14px_40px_rgba(0,0,0,0.35)]"
+        >
           {dataLoading ? (
             <div className="py-14 flex flex-col items-center justify-center gap-3 text-slate-400">
               <Loader2 size={24} className="animate-spin text-yellow-400" />
@@ -1268,12 +1271,12 @@ export default function AdminDashboardPage() {
           aria-modal="true"
         >
           <div
-            className="fixed inset-0 bg-black/75 backdrop-blur-xs"
+            className="animate-backdrop-in fixed inset-0 bg-black/75 backdrop-blur-xs"
             onClick={() => {
               if (!emptyingTrash) setConfirmEmptyTrash(false);
             }}
           />
-          <div className="relative z-10 w-full max-w-md bg-[#181A39] border border-red-500/30 rounded-2xl p-6 shadow-2xl">
+          <div className="animate-modal-in relative z-10 w-full max-w-md bg-[#181A39] border border-red-500/30 rounded-2xl p-6 shadow-2xl">
             <div className="flex items-start gap-3.5">
               <div className="w-11 h-11 rounded-xl bg-red-500/15 border border-red-500/35 flex items-center justify-center text-red-400 shrink-0">
                 <AlertTriangle size={22} />
