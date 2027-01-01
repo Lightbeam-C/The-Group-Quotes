@@ -37,7 +37,7 @@ const MAX_PARTS = 5;
 function resolvePartPerson(part: QuotePart): string {
   if (part.person === 'Other') {
     const custom = part.customPerson.replace(/\|/g, '').trim();
-    return custom || 'Other';
+    return custom || 'Unknown';
   }
   return part.person;
 }
@@ -311,7 +311,7 @@ export default function AddQuotePage() {
                           onChange={(e) =>
                             handleCustomPersonChange(index, e.target.value)
                           }
-                          placeholder="Type person's name for the tag (sorted under Other)..."
+                          placeholder="Type person's name (leave blank for Unknown)..."
                           className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#202531] border border-blue-400/40 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/25 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none transition-all"
                         />
                       </div>

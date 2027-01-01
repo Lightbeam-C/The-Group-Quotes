@@ -20,6 +20,8 @@ import {
   SlidersHorizontal,
   ChevronRight,
   CheckCircle2,
+  Crown,
+  Award,
 } from 'lucide-react';
 import AppShell from '@/app/components/AppShell';
 import SelectDropdown from '@/app/components/SelectDropdown';
@@ -33,6 +35,7 @@ import {
   isCorePerson,
   isOtherPerson,
   getPersonFilterValue,
+  formatSpeakerName,
 } from '@/app/lib/constants';
 
 interface QuoteRow {
@@ -44,6 +47,8 @@ interface QuoteRow {
   month?: string | null;
   year?: number | string | null;
   created_at?: string | null;
+  'QOTM?'?: boolean | null;
+  'contender?'?: boolean | null;
 }
 
 interface ParsedQuoteLine {
@@ -63,6 +68,8 @@ interface NormalizedQuote {
   month: string;
   monthIndex: number;
   year: number;
+  isQotm: boolean;
+  isContender: boolean;
 }
 
 const ALL_YEARS = 'All Years';
@@ -89,10 +96,14 @@ function normalizeQuote(row: QuoteRow, fallbackIndex: number): NormalizedQuote {
   const peopleList = rawPeople.split('|').map((p) => p.trim());
   const count = Math.max(texts.length, peopleList.length);
 
-  const lines: ParsedQuoteLine[] = Array.from({ length: count }, (_, idx) => ({
-    text: replaceDoubleQuotesWithApostrophes(texts[idx] ?? ''),
-    person: peopleList[idx] ?? '',
-  })).filter((line) => line.text !== '' || line.person !== '');
+  const lines: ParsedQuoteLine[] = Array.from({ length: count }, (_, idx) => {
+    const text = replaceDoubleQuotesWithApostrophes(texts[idx] ?? '');
+    const rawPerson = peopleList[idx] ?? '';
+    return {
+      text,
+      person: text !== '' || rawPerson !== '' ? formatSpeakerName(rawPerson) : '',
+    };
+  }).filter((line) => line.text !== '' || line.person !== '');
 
   const uniquePeople = Array.from(
     new Set(lines.map((l) => l.person).filter(Boolean))
@@ -125,6 +136,8 @@ function normalizeQuote(row: QuoteRow, fallbackIndex: number): NormalizedQuote {
     month: monthIdx >= 0 ? MONTHS[monthIdx] : monthStr,
     monthIndex: monthIdx,
     year: yearNum,
+    isQotm: Boolean(row['QOTM?']),
+    isContender: Boolean(row['contender?']),
   };
 }
 
@@ -157,6 +170,7 @@ export default function ViewQuotesPage() {
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonth);
   const [selectedPerson, setSelectedPerson] = useState<string>(ALL_PEOPLE);
   const [selectedType, setSelectedType] = useState<string>('Sus');
+  const [qotmOnly, setQotmOnly] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<SortOption>('Date (Newest)');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -290,6 +304,9 @@ export default function ViewQuotesPage() {
       ) {
         return false;
       }
+      if (qotmOnly && !q.isQotm) {
+        return false;
+      }
       if (query) {
         const haystack = [
           q.rawText,
@@ -354,15 +371,30 @@ export default function ViewQuotesPage() {
     selectedMonth,
     selectedPerson,
     selectedType,
+    qotmOnly,
     sortBy,
     searchQuery,
   ]);
+
+  // Winning QOTM for the currently selected month (shown as a spotlight banner)
+  const monthQotm = useMemo(() => {
+    if (selectedMonth === ALL_MONTHS || qotmOnly) return null;
+    return (
+      quotes.find(
+        (q) =>
+          q.isQotm &&
+          q.month.toLowerCase() === selectedMonth.toLowerCase() &&
+          (selectedYear === ALL_YEARS || String(q.year) === selectedYear)
+      ) ?? null
+    );
+  }, [quotes, selectedMonth, selectedYear, qotmOnly]);
 
   const isFiltered =
     selectedYear !== ALL_YEARS ||
     selectedMonth !== ALL_MONTHS ||
     selectedPerson !== ALL_PEOPLE ||
     selectedType !== ALL_TYPES ||
+    qotmOnly ||
     searchQuery.trim() !== '';
 
   const isDefaultView =
@@ -370,6 +402,7 @@ export default function ViewQuotesPage() {
     selectedMonth === currentMonth &&
     selectedPerson === ALL_PEOPLE &&
     selectedType === 'Sus' &&
+    !qotmOnly &&
     searchQuery.trim() === '';
 
   function showAllQuotes() {
@@ -377,6 +410,7 @@ export default function ViewQuotesPage() {
     setSelectedMonth(ALL_MONTHS);
     setSelectedPerson(ALL_PEOPLE);
     setSelectedType(ALL_TYPES);
+    setQotmOnly(false);
     setSearchQuery('');
   }
 
@@ -385,8 +419,20 @@ export default function ViewQuotesPage() {
     setSelectedMonth(currentMonth);
     setSelectedPerson(ALL_PEOPLE);
     setSelectedType('Sus');
+    setQotmOnly(false);
     setSortBy('Date (Newest)');
     setSearchQuery('');
+  }
+
+  function toggleQotmOnly() {
+    if (!qotmOnly) {
+      setQotmOnly(true);
+      setSelectedMonth(ALL_MONTHS);
+      setSelectedType(ALL_TYPES);
+      setSortBy('Month (Jan–Dec)');
+    } else {
+      setQotmOnly(false);
+    }
   }
 
   return (
@@ -486,6 +532,20 @@ export default function ViewQuotesPage() {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={toggleQotmOnly}
+                title="Show only Quotes of the Month"
+                className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                  qotmOnly
+                    ? 'bg-yellow-400 border-yellow-300 text-[#0B0E1F] shadow-[0_2px_14px_rgba(250,204,21,0.3)]'
+                    : 'bg-yellow-400/10 hover:bg-yellow-400/20 border-yellow-400/30 text-yellow-200'
+                }`}
+              >
+                <Crown size={14} />
+                <span>QOTM</span>
+              </button>
+
               {isFiltered && (
                 <button
                   type="button"
@@ -502,7 +562,7 @@ export default function ViewQuotesPage() {
                   type="button"
                   onClick={resetToDefaultView}
                   title={`Reset to ${currentMonth} ${currentYear} • Sus`}
-                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl bg-yellow-400/12 hover:bg-yellow-400/20 border border-yellow-400/30 text-yellow-200 text-xs font-medium transition-colors cursor-pointer"
+                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-slate-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
                 >
                   <RotateCcw size={13} />
                   <span>Default</span>
@@ -613,8 +673,50 @@ export default function ViewQuotesPage() {
                   onRemove={() => setSelectedType(ALL_TYPES)}
                 />
               )}
+              {qotmOnly && (
+                <FilterPill
+                  label="QOTM Only"
+                  tone="yellow"
+                  onRemove={() => setQotmOnly(false)}
+                />
+              )}
             </div>
           </div>
+
+          {/* Monthly QOTM Spotlight Bar (shown when a specific month has a crowned QOTM) */}
+          {monthQotm && !loading && (
+            <Link
+              href={
+                monthQotm.dbId
+                  ? `/viewquote?quote=${encodeURIComponent(monthQotm.dbId)}`
+                  : '/viewquotes'
+              }
+              className="shrink-0 group flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5 bg-gradient-to-r from-yellow-400/[0.13] via-yellow-400/[0.06] to-transparent border-b border-yellow-400/25 hover:from-yellow-400/[0.18] transition-colors"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-yellow-400 text-[#0B0E1F] text-[11px] font-bold uppercase tracking-wide shrink-0 shadow-[0_0_12px_rgba(250,204,21,0.3)]">
+                  <Crown size={11} />
+                  <span>{monthQotm.month} QOTM</span>
+                </span>
+                <p className="text-xs sm:text-sm font-medium text-yellow-50 truncate">
+                  {monthQotm.lines.length > 1
+                    ? monthQotm.lines
+                        .map((l) => `${l.person}: "${l.text}"`)
+                        .join(' / ')
+                    : `"${monthQotm.lines[0]?.text ?? ''}"`}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="px-2 py-0.5 rounded-md bg-blue-500/20 border border-blue-400/35 text-blue-200 text-[11px] font-semibold">
+                  - {monthQotm.people.join(' & ') || 'Unknown'}
+                </span>
+                <ChevronRight
+                  size={14}
+                  className="text-yellow-300/75 group-hover:translate-x-0.5 transition-transform"
+                />
+              </div>
+            </Link>
+          )}
 
           {/* Inner Scroll Area */}
           <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4">
@@ -693,7 +795,13 @@ function QuoteCard({ quote }: { quote: NormalizedQuote }) {
     .join(' ');
 
   const cardInner = (
-    <article className="group rounded-xl bg-[#181A39]/90 hover:bg-[#1E2147] border border-white/[0.07] hover:border-blue-400/45 px-4 py-3.5 transition-all duration-150 shadow-[0_2px_10px_rgba(0,0,0,0.18)] hover:shadow-[0_6px_22px_rgba(0,0,0,0.28)]">
+    <article
+      className={`group rounded-xl border px-4 py-3.5 transition-all duration-150 shadow-[0_2px_10px_rgba(0,0,0,0.18)] hover:shadow-[0_6px_22px_rgba(0,0,0,0.28)] ${
+        quote.isQotm
+          ? 'bg-gradient-to-r from-yellow-400/[0.08] via-[#181A39]/95 to-[#181A39]/95 hover:via-[#1E2147] border-yellow-400/45 hover:border-yellow-400/75'
+          : 'bg-[#181A39]/90 hover:bg-[#1E2147] border-white/[0.07] hover:border-blue-400/45'
+      }`}
+    >
       {isMultiLine ? (
         <div className="flex flex-col gap-2.5">
           {/* Header row for multi-person dialogue */}
@@ -704,6 +812,18 @@ function QuoteCard({ quote }: { quote: NormalizedQuote }) {
             </span>
 
             <div className="flex items-center gap-1.5 flex-wrap">
+              {quote.isQotm && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-yellow-400 text-[#0B0E1F]">
+                  <Crown size={11} />
+                  <span>QOTM</span>
+                </span>
+              )}
+              {quote.isContender && !quote.isQotm && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/15 border border-amber-400/35 text-amber-200">
+                  <Award size={11} />
+                  <span>Contender</span>
+                </span>
+              )}
               {dateLabel && (
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#202531] border border-[#3A4358]/80 text-slate-300">
                   {dateLabel}
@@ -758,6 +878,18 @@ function QuoteCard({ quote }: { quote: NormalizedQuote }) {
 
           {/* Metadata pills */}
           <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+            {quote.isQotm && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-yellow-400 text-[#0B0E1F]">
+                <Crown size={11} />
+                <span>QOTM</span>
+              </span>
+            )}
+            {quote.isContender && !quote.isQotm && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/15 border border-amber-400/35 text-amber-200">
+                <Award size={11} />
+                <span>Contender</span>
+              </span>
+            )}
             {dateLabel && (
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#202531] border border-[#3A4358]/80 text-slate-300">
                 {dateLabel}

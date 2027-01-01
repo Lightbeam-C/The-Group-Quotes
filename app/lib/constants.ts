@@ -7,6 +7,7 @@ export const CORE_PEOPLE = [
   'Griffin',
   'Rhys',
   'Thomas',
+  'Hali',
   'Inspirobot',
   'Everyone',
 ] as const;
@@ -26,6 +27,7 @@ export const ACCOUNT_MEMBERS = [
   'Griffin',
   'Rhys',
   'Thomas',
+  'Hali',
   'Hezekiah',
   'Jakob',
   'Other',
@@ -69,4 +71,13 @@ export function isOtherPerson(name: string): boolean {
 export function getPersonFilterValue(name: string): string {
   const canonical = CORE_PEOPLE_BY_LOWER.get(name.trim().toLowerCase());
   return canonical ?? 'Other';
+}
+
+/** Formats a speaker name for display, using "Unknown" when no specific person is provided. */
+export function formatSpeakerName(name: string | null | undefined): string {
+  const trimmed = (name ?? '').trim();
+  if (!trimmed || trimmed.toLowerCase() === 'other') {
+    return 'Unknown';
+  }
+  return trimmed;
 }

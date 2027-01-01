@@ -25,6 +25,8 @@ import {
   CheckCircle2,
   Loader2,
   Database,
+  Crown,
+  Award,
 } from 'lucide-react';
 import AppShell from '@/app/components/AppShell';
 import SelectDropdown from '@/app/components/SelectDropdown';
@@ -37,6 +39,7 @@ import {
   TYPES,
   isCorePerson,
   getPersonFilterValue,
+  formatSpeakerName,
 } from '@/app/lib/constants';
 import { replaceDoubleQuotesWithApostrophes } from '@/app/lib/quoteFormatting';
 
@@ -63,17 +66,18 @@ function toEditPart(part: QuotePart): EditQuotePart {
       customPerson: '',
     };
   }
+  const lower = trimmed.toLowerCase();
   return {
     text: part.text,
     person: 'Other',
-    customPerson: trimmed.toLowerCase() === 'other' ? '' : trimmed,
+    customPerson: lower === 'other' || lower === 'unknown' ? '' : trimmed,
   };
 }
 
 function resolveEditPartPerson(part: EditQuotePart): string {
   if (part.person === 'Other') {
     const custom = part.customPerson.replace(/\|/g, '').trim();
-    return custom || 'Other';
+    return custom || 'Unknown';
   }
   return part.person;
 }
@@ -87,6 +91,8 @@ type RawQuoteRecord = Record<string, unknown> & {
   month?: string | null;
   year?: number | string | null;
   created_at?: string | null;
+  'QOTM?'?: boolean | null;
+  'contender?'?: boolean | null;
 };
 
 const MAX_PARTS = 5;
@@ -99,6 +105,8 @@ const STANDARD_KEYS = new Set([
   'month',
   'year',
   'created_at',
+  'QOTM?',
+  'contender?',
 ]);
 
 function parseParts(record: RawQuoteRecord): QuotePart[] {
@@ -112,7 +120,7 @@ function parseParts(record: RawQuoteRecord): QuotePart[] {
 
   return Array.from({ length: count }, (_, idx) => ({
     text: texts[idx] ?? '',
-    person: people[idx] ?? '',
+    person: formatSpeakerName(people[idx]),
   }));
 }
 
@@ -194,6 +202,8 @@ function ViewQuoteContent() {
   const [editMonth, setEditMonth] = useState('');
   const [editYear, setEditYear] = useState<number>(new Date().getFullYear());
   const [editType, setEditType] = useState('');
+  const [editQotm, setEditQotm] = useState(false);
+  const [editContender, setEditContender] = useState(false);
   const [saving, setSaving] = useState(false);
 
   // Delete confirmation modal state
@@ -299,6 +309,8 @@ function ViewQuoteContent() {
     setEditMonth((record.month ?? '').trim() || MONTHS[new Date().getMonth()]);
     setEditYear(Number(record.year) || new Date().getFullYear());
     setEditType((record.type ?? '').trim());
+    setEditQotm(Boolean(record['QOTM?']));
+    setEditContender(Boolean(record['contender?']));
     setActionError('');
     setStatusBanner('');
     setIsEditing(true);
@@ -396,6 +408,8 @@ function ViewQuoteContent() {
         type: editType,
         month: editMonth,
         year: editYear,
+        'QOTM?': editQotm,
+        'contender?': editContender,
       })
       .eq('id', record.id ?? quoteId)
       .select()
@@ -696,7 +710,7 @@ function ViewQuoteContent() {
                         onChange={(e) =>
                           handleEditCustomPersonChange(index, e.target.value)
                         }
-                        placeholder="Type person's name for the tag (sorted under Other)..."
+                        placeholder="Type person's name (leave blank for Unknown)..."
                         className="w-full h-9 pl-9 pr-3 rounded-lg bg-[#202531] border border-blue-400/40 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/25 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none transition-all"
                       />
                     </div>
@@ -799,6 +813,35 @@ function ViewQuoteContent() {
             </div>
           </div>
 
+          {/* QOTM & Contender Toggles */}
+          <div className="mt-5 pt-5 border-t border-white/[0.07] flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setEditQotm((prev) => !prev)}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                editQotm
+                  ? 'bg-yellow-400 border-yellow-300 text-[#0B0E1F] shadow-[0_2px_14px_rgba(250,204,21,0.3)]'
+                  : 'bg-[#202531] border-[#3A4358] text-slate-300 hover:border-yellow-400/50 hover:text-yellow-200'
+              }`}
+            >
+              <Crown size={15} />
+              <span>Quote of the Month (QOTM)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setEditContender((prev) => !prev)}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                editContender
+                  ? 'bg-amber-400/20 border-amber-400/55 text-amber-200'
+                  : 'bg-[#202531] border-[#3A4358] text-slate-300 hover:border-amber-400/50 hover:text-amber-200'
+              }`}
+            >
+              <Award size={15} />
+              <span>QOTM Contender</span>
+            </button>
+          </div>
+
           {/* Edit Footer */}
           <div className="mt-7 pt-5 border-t border-white/[0.07] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3">
             <button
@@ -832,7 +875,13 @@ function ViewQuoteContent() {
         /* ================= VIEW MODE ================= */
         <div className="space-y-5">
           {/* Hero Quote Showcase Card */}
-          <section className="relative bg-[#121530]/95 border border-white/[0.08] rounded-2xl p-6 sm:p-8 shadow-[0_14px_40px_rgba(0,0,0,0.35)] overflow-hidden">
+          <section
+            className={`relative border rounded-2xl p-6 sm:p-8 shadow-[0_14px_40px_rgba(0,0,0,0.35)] overflow-hidden ${
+              record['QOTM?']
+                ? 'bg-gradient-to-br from-yellow-400/[0.1] via-[#121530]/95 to-[#121530]/95 border-yellow-400/45'
+                : 'bg-[#121530]/95 border-white/[0.08]'
+            }`}
+          >
             <Quote
               size={84}
               className="pointer-events-none absolute right-5 top-4 text-blue-400/[0.06]"
@@ -841,6 +890,20 @@ function ViewQuoteContent() {
             {/* Top Badges */}
             <div className="relative flex items-center justify-between gap-2 flex-wrap mb-6">
               <div className="flex items-center gap-2 flex-wrap">
+                {Boolean(record['QOTM?']) && (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-yellow-400 text-[#0B0E1F] text-xs font-bold shadow-[0_0_16px_rgba(250,204,21,0.35)]">
+                    <Crown size={13} />
+                    <span>Quote of the Month</span>
+                  </span>
+                )}
+
+                {Boolean(record['contender?']) && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200 text-xs font-semibold">
+                    <Award size={13} />
+                    <span>QOTM Contender</span>
+                  </span>
+                )}
+
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#202531] border border-[#3A4358] text-slate-300 text-xs font-mono font-medium">
                   <Hash size={12} className="text-slate-400" />
                   {String(record.id ?? quoteId)}
@@ -1000,6 +1063,26 @@ function ViewQuoteContent() {
                       ? `Dialogue (${parts.length} lines)`
                       : 'Single-line quote'}
                   </span>
+                }
+              />
+
+              <DetailTile
+                icon={<Crown size={14} className="text-yellow-400" />}
+                label="Honors"
+                value={
+                  Boolean(record['QOTM?']) ? (
+                    <span className="inline-flex items-center gap-1 text-yellow-300 font-semibold">
+                      <Crown size={13} />
+                      <span>Quote of the Month</span>
+                    </span>
+                  ) : Boolean(record['contender?']) ? (
+                    <span className="inline-flex items-center gap-1 text-amber-300 font-semibold">
+                      <Award size={13} />
+                      <span>QOTM Contender</span>
+                    </span>
+                  ) : (
+                    <span className="text-slate-400">Standard quote</span>
+                  )
                 }
               />
 
