@@ -68,9 +68,6 @@ export default function LoginPage() {
             <h1 className="text-2xl font-bold tracking-tight text-white">
               Sign in to The Group
             </h1>
-            <p className="text-sm text-slate-400 mt-1">
-              Enter your credentials to access the quote archive.
-            </p>
           </div>
 
           {error && (
