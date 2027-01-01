@@ -129,32 +129,32 @@ body {
 }
 
 .animate-page-enter {
-  animation: pageFadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pageFadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .animate-slide-in-right {
-  animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .animate-dropdown-in {
-  animation: dropdownIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: dropdownIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   transform-origin: top center;
 }
 
 .animate-modal-in {
-  animation: modalIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: modalIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .animate-backdrop-in {
-  animation: backdropIn 0.18s ease-out both;
+  animation: backdropIn 0.18s ease-out backwards;
 }
 
 .animate-drawer-in {
-  animation: drawerIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: drawerIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .animate-toast-in {
-  animation: toastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: toastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
