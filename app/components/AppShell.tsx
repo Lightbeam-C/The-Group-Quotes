@@ -338,6 +338,7 @@ export default function AppShell({
           className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(59,130,246,0.14),transparent)]"
         />
         <div
+          data-scroll-container="true"
           className={`relative z-10 flex-1 min-h-0 ${
             noScroll ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'
           }`}

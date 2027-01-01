@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
   TextAlignStart,
@@ -19,9 +19,11 @@ import {
   Loader2,
   SlidersHorizontal,
   ChevronRight,
+  ChevronDown,
   CheckCircle2,
   Crown,
   Award,
+  ArrowUp,
 } from 'lucide-react';
 import AppShell from '@/app/components/AppShell';
 import SelectDropdown from '@/app/components/SelectDropdown';
@@ -173,6 +175,11 @@ export default function ViewQuotesPage() {
   const [qotmOnly, setQotmOnly] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<SortOption>('Date (Newest)');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [filtersOpen, setFiltersOpen] = useState<boolean>(false);
+  const [showBackToTop, setShowBackToTop] = useState<boolean>(false);
+
+  const pageRootRef = useRef<HTMLDivElement>(null);
+  const lastScrollTopRef = useRef<number>(0);
 
   const fetchQuotes = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
@@ -246,6 +253,39 @@ export default function ViewQuotesPage() {
     const timer = setTimeout(() => setDeletedBanner(false), 4000);
     return () => clearTimeout(timer);
   }, [deletedBanner]);
+
+  // Auto-collapse filters when scrolling down and toggle Back-to-Top button
+  useEffect(() => {
+    const scrollEl = pageRootRef.current?.closest(
+      '[data-scroll-container="true"]'
+    ) as HTMLElement | null;
+    if (!scrollEl) return;
+
+    function handleScroll() {
+      if (!scrollEl) return;
+      const currentTop = scrollEl.scrollTop;
+      const prevTop = lastScrollTopRef.current;
+
+      setShowBackToTop(currentTop > 280);
+
+      // If scrolling downward past the header, tuck the filter drawer away
+      if (currentTop > 140 && currentTop - prevTop > 14) {
+        setFiltersOpen(false);
+      }
+
+      lastScrollTopRef.current = currentTop;
+    }
+
+    scrollEl.addEventListener('scroll', handleScroll, { passive: true });
+    return () => scrollEl.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  function scrollToTop() {
+    const scrollEl = pageRootRef.current?.closest(
+      '[data-scroll-container="true"]'
+    ) as HTMLElement | null;
+    scrollEl?.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   // Build dynamic filter lists combining defaults + any values found in DB
   const yearOptions = useMemo(() => {
@@ -435,11 +475,21 @@ export default function ViewQuotesPage() {
     }
   }
 
+  const activeFilterCount =
+    (selectedYear !== ALL_YEARS ? 1 : 0) +
+    (selectedMonth !== ALL_MONTHS ? 1 : 0) +
+    (selectedPerson !== ALL_PEOPLE ? 1 : 0) +
+    (selectedType !== ALL_TYPES ? 1 : 0) +
+    (qotmOnly ? 1 : 0);
+
   return (
-    <AppShell noScroll>
-      <div className="h-full w-full max-w-6xl mx-auto px-4 sm:px-7 py-5 sm:py-6 flex flex-col overflow-hidden gap-4">
-        {/* Compact Page Header (Fixed) */}
-        <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <AppShell>
+      <div
+        ref={pageRootRef}
+        className="w-full max-w-6xl mx-auto px-3.5 sm:px-7 py-5 sm:py-6 flex flex-col gap-3.5 sm:gap-4 pb-12"
+      >
+        {/* Page Header (Scrolls away naturally to maximize quote reading room) */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-blue-500/12 border border-blue-400/25 text-blue-300 text-xs font-medium mb-1.5">
               <TextAlignStart size={12} />
@@ -487,10 +537,10 @@ export default function ViewQuotesPage() {
 
         {/* Deleted confirmation toast */}
         {deletedBanner && (
-          <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-green-500/15 border border-green-500/35 text-green-300 text-xs sm:text-sm font-medium">
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-green-500/15 border border-green-500/35 text-green-300 text-xs sm:text-sm font-medium">
             <div className="flex items-center gap-2.5">
               <CheckCircle2 size={16} className="shrink-0 text-green-400" />
-              <span>Quote permanently deleted from the archive.</span>
+              <span>Quote moved to Admin Trash.</span>
             </div>
             <button
               type="button"
@@ -503,136 +553,169 @@ export default function ViewQuotesPage() {
           </div>
         )}
 
-        {/* Search, Filter & Sort Toolbar (Fixed) */}
-        <div className="shrink-0 bg-[#121530]/90 border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 shadow-[0_8px_28px_rgba(0,0,0,0.28)] space-y-3">
-          {/* Top row: Search + Quick Actions */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            <div className="relative flex-1">
+        {/* Sticky Compact Search & Collapsible Filter Bar */}
+        <div className="sticky top-2 z-30 bg-[#121530]/95 backdrop-blur-md border border-white/[0.1] rounded-2xl p-2.5 sm:p-3 shadow-[0_10px_30px_rgba(0,0,0,0.45)] space-y-2.5">
+          {/* Always-visible 1-line compact controls */}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
               <Search
-                size={16}
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                size={15}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
               />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search quotes, people, month, or category..."
-                className="w-full h-10 pl-10 pr-9 rounded-xl bg-[#202531] border border-[#3A4358] focus:border-blue-400 focus:ring-2 focus:ring-blue-500/25 text-sm text-white placeholder:text-slate-500 focus:outline-none transition-all"
+                placeholder="Search quotes or people..."
+                className="w-full h-9 sm:h-10 pl-9 pr-8 rounded-xl bg-[#202531] border border-[#3A4358] focus:border-blue-400 focus:ring-2 focus:ring-blue-500/25 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none transition-all"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                 >
-                  <X size={14} />
+                  <X size={13} />
                 </button>
               )}
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={toggleQotmOnly}
-                title="Show only Quotes of the Month"
-                className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-                  qotmOnly
-                    ? 'bg-yellow-400 border-yellow-300 text-[#0B0E1F] shadow-[0_2px_14px_rgba(250,204,21,0.3)]'
-                    : 'bg-yellow-400/10 hover:bg-yellow-400/20 border-yellow-400/30 text-yellow-200'
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((prev) => !prev)}
+              aria-expanded={filtersOpen}
+              className={`inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 px-3 sm:px-3.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer shrink-0 ${
+                filtersOpen
+                  ? 'bg-blue-500/25 border-blue-400/55 text-white'
+                  : 'bg-[#202531] hover:bg-[#272D3D] border-[#3A4358] text-slate-200'
+              }`}
+            >
+              <SlidersHorizontal size={14} className="text-blue-400" />
+              <span>Filters</span>
+              {activeFilterCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-blue-500/30 text-blue-100 text-[10px] font-bold">
+                  {activeFilterCount}
+                </span>
+              )}
+              <ChevronDown
+                size={14}
+                className={`opacity-75 transition-transform duration-200 ${
+                  filtersOpen ? 'rotate-180' : ''
                 }`}
-              >
-                <Crown size={14} />
-                <span>QOTM</span>
-              </button>
+              />
+            </button>
 
-              {isFiltered && (
-                <button
-                  type="button"
-                  onClick={showAllQuotes}
-                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-slate-200 text-xs font-medium transition-colors cursor-pointer"
-                >
-                  <SlidersHorizontal size={13} />
-                  <span>Show All</span>
-                </button>
-              )}
+            <button
+              type="button"
+              onClick={toggleQotmOnly}
+              title="Show only Quotes of the Month"
+              className={`inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+                qotmOnly
+                  ? 'bg-yellow-400 border-yellow-300 text-[#0B0E1F] shadow-[0_2px_14px_rgba(250,204,21,0.3)]'
+                  : 'bg-yellow-400/10 hover:bg-yellow-400/20 border-yellow-400/30 text-yellow-200'
+              }`}
+            >
+              <Crown size={14} />
+              <span className="hidden sm:inline">QOTM</span>
+            </button>
+          </div>
 
-              {!isDefaultView && (
-                <button
-                  type="button"
-                  onClick={resetToDefaultView}
-                  title={`Reset to ${currentMonth} ${currentYear} • Sus`}
-                  className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-slate-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
-                >
-                  <RotateCcw size={13} />
-                  <span>Default</span>
-                </button>
-              )}
+          {/* Collapsible Category Filters + Sort Panel */}
+          {filtersOpen && (
+            <div className="pt-2.5 border-t border-white/[0.08] space-y-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                <SelectDropdown
+                  options={yearOptions}
+                  value={selectedYear}
+                  onChange={setSelectedYear}
+                  placeholder="Year"
+                  accent={selectedYear === ALL_YEARS ? 'neutral' : 'yellow'}
+                  size="sm"
+                  icon={<Calendar size={14} />}
+                />
+
+                <SelectDropdown
+                  options={monthOptions}
+                  value={selectedMonth}
+                  onChange={setSelectedMonth}
+                  placeholder="Month"
+                  accent={selectedMonth === ALL_MONTHS ? 'neutral' : 'yellow'}
+                  size="sm"
+                  icon={<Calendar size={14} />}
+                />
+
+                <SelectDropdown
+                  options={personOptions}
+                  value={selectedPerson}
+                  onChange={setSelectedPerson}
+                  placeholder="Person"
+                  accent={selectedPerson === ALL_PEOPLE ? 'neutral' : 'blue'}
+                  size="sm"
+                  icon={<User size={14} />}
+                />
+
+                <SelectDropdown
+                  options={typeOptions}
+                  value={selectedType}
+                  onChange={setSelectedType}
+                  placeholder="Type"
+                  accent={selectedType === ALL_TYPES ? 'neutral' : 'yellow'}
+                  size="sm"
+                  icon={<Tag size={14} />}
+                />
+
+                <SelectDropdown
+                  options={[...SORT_OPTIONS]}
+                  value={sortBy}
+                  onChange={(val) => setSortBy(val as SortOption)}
+                  placeholder="Sort order"
+                  accent="neutral"
+                  size="sm"
+                  icon={<ArrowUpDown size={14} />}
+                  className="col-span-2 sm:col-span-2 lg:col-span-1"
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
+                <span className="text-[11px] text-slate-400">
+                  Tip: Filters auto-hide as you scroll down through quotes.
+                </span>
+                <div className="flex items-center gap-2">
+                  {isFiltered && (
+                    <button
+                      type="button"
+                      onClick={showAllQuotes}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-slate-200 text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      <span>Show All</span>
+                    </button>
+                  )}
+
+                  {!isDefaultView && (
+                    <button
+                      type="button"
+                      onClick={resetToDefaultView}
+                      title={`Reset to ${currentMonth} ${currentYear} • Sus`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-slate-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      <RotateCcw size={12} />
+                      <span>Default</span>
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
-
-          {/* Bottom row: Category Filters + Sort Order */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-            <SelectDropdown
-              options={yearOptions}
-              value={selectedYear}
-              onChange={setSelectedYear}
-              placeholder="Year"
-              accent={selectedYear === ALL_YEARS ? 'neutral' : 'yellow'}
-              size="sm"
-              icon={<Calendar size={14} />}
-            />
-
-            <SelectDropdown
-              options={monthOptions}
-              value={selectedMonth}
-              onChange={setSelectedMonth}
-              placeholder="Month"
-              accent={selectedMonth === ALL_MONTHS ? 'neutral' : 'yellow'}
-              size="sm"
-              icon={<Calendar size={14} />}
-            />
-
-            <SelectDropdown
-              options={personOptions}
-              value={selectedPerson}
-              onChange={setSelectedPerson}
-              placeholder="Person"
-              accent={selectedPerson === ALL_PEOPLE ? 'neutral' : 'blue'}
-              size="sm"
-              icon={<User size={14} />}
-            />
-
-            <SelectDropdown
-              options={typeOptions}
-              value={selectedType}
-              onChange={setSelectedType}
-              placeholder="Type"
-              accent={selectedType === ALL_TYPES ? 'neutral' : 'yellow'}
-              size="sm"
-              icon={<Tag size={14} />}
-            />
-
-            <SelectDropdown
-              options={[...SORT_OPTIONS]}
-              value={sortBy}
-              onChange={(val) => setSortBy(val as SortOption)}
-              placeholder="Sort order"
-              accent="neutral"
-              size="sm"
-              icon={<ArrowUpDown size={14} />}
-              className="col-span-2 sm:col-span-2 lg:col-span-1"
-            />
-          </div>
+          )}
         </div>
 
-        {/* Scrollable Quotes Box (Fills remaining height; ONLY this box scrolls) */}
+        {/* Quotes Archive Container (Flows naturally so you see many quotes at once) */}
         <section
           aria-label="Quotes archive list"
-          className="flex-1 min-h-0 flex flex-col bg-[#121530]/90 border border-white/[0.08] rounded-2xl shadow-[0_14px_40px_rgba(0,0,0,0.35)] overflow-hidden"
+          className="bg-[#121530]/90 border border-white/[0.08] rounded-2xl shadow-[0_14px_40px_rgba(0,0,0,0.35)] overflow-hidden"
         >
-          {/* Box Sub-Header */}
-          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#0D1027]/90 border-b border-white/[0.07]">
+          {/* Box Sub-Header: Live Count + Active Removable Filter Chips */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#0D1027]/90 border-b border-white/[0.07]">
             <div className="flex items-center gap-2 text-xs text-slate-300">
               <Quote size={13} className="text-blue-400 shrink-0" />
               <span className="font-semibold text-white">
@@ -680,6 +763,15 @@ export default function ViewQuotesPage() {
                   onRemove={() => setQotmOnly(false)}
                 />
               )}
+              {isFiltered && (
+                <button
+                  type="button"
+                  onClick={showAllQuotes}
+                  className="px-2 py-0.5 rounded-full text-[11px] font-medium text-slate-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
+                >
+                  Clear all
+                </button>
+              )}
             </div>
           </div>
 
@@ -691,7 +783,7 @@ export default function ViewQuotesPage() {
                   ? `/viewquote?quote=${encodeURIComponent(monthQotm.dbId)}`
                   : '/viewquotes'
               }
-              className="shrink-0 group flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5 bg-gradient-to-r from-yellow-400/[0.13] via-yellow-400/[0.06] to-transparent border-b border-yellow-400/25 hover:from-yellow-400/[0.18] transition-colors"
+              className="group flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5 bg-gradient-to-r from-yellow-400/[0.13] via-yellow-400/[0.06] to-transparent border-b border-yellow-400/25 hover:from-yellow-400/[0.18] transition-colors"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-yellow-400 text-[#0B0E1F] text-[11px] font-bold uppercase tracking-wide shrink-0 shadow-[0_0_12px_rgba(250,204,21,0.3)]">
@@ -718,8 +810,8 @@ export default function ViewQuotesPage() {
             </Link>
           )}
 
-          {/* Inner Scroll Area */}
-          <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4">
+          {/* Full Quotes List */}
+          <div className="p-3 sm:p-4">
             {loading ? (
               <div className="h-full flex flex-col items-center justify-center gap-3 text-slate-400 py-12">
                 <Loader2 size={24} className="animate-spin text-blue-400" />
@@ -783,6 +875,20 @@ export default function ViewQuotesPage() {
             )}
           </div>
         </section>
+
+        {/* Floating Back-to-Top Button */}
+        {showBackToTop && (
+          <button
+            type="button"
+            onClick={scrollToTop}
+            aria-label="Scroll back to top"
+            title="Back to top"
+            className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-[0_8px_24px_rgba(37,99,235,0.45)] border border-blue-400/40 transition-all cursor-pointer"
+          >
+            <ArrowUp size={15} />
+            <span className="hidden sm:inline">Top</span>
+          </button>
+        )}
       </div>
     </AppShell>
   );
